@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiftFlow: Landing on the Right Faces</title>
+<meta name="description" content="LiftFlow learns data that lie on the faces of polytopes, such as solutions of linear and quadratic programs and safety-filtered actions: lift each point into the projection cell of its face, train a flow on the lifted points, and project samples back.">
+<meta property="og:title" content="Landing on the Right Faces: Flow Matching for Data on Polytope Boundaries">
+<meta property="og:description" content="Lift, flow, project: samples that land exactly on faces, with the data's face frequencies.">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<style>
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Latin Modern Mono"; src: url("fonts/lmmono10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+
+/* paper palette (Vice City sunset): ink, ours, vertex, edge, failures, gray, with light tints */
+:root { --fg: #1E1B3A; --muted: #4a4760; --soft: #7A7490; --line: #dcd9e4; --code: #f6f5f9;
+  --ours: #D61F69; --oursL: #FCE1EC; --vtx: #E26A12; --vtxL: #FDE7D2; --edge: #1C8FB0; --edgeL: #D7EFF5; --bad: #6B2FA0; --badL: #ECE1F5; --grayL: #F0EEF4; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #ffffff; color: var(--fg);
+  font-family: "Latin Modern Roman", "CMU Serif", "Computer Modern Serif", Georgia, serif;
+  font-size: 20px; line-height: 1.55; }
+a { color: var(--edge); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+.wide { max-width: 1400px; }
+
+.title-block { text-align: center; padding: 56px 20px 18px; }
+h1.title { font-size: 40px; font-weight: 700; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.005em; }
+.subtitle { font-size: 24px; margin: 0 0 22px; color: var(--muted); }
+.authors { font-size: 21px; margin: 0; }
+.affil { font-size: 18px; color: var(--soft); margin: 2px 0 22px; }
+.title-block p { text-align: center; }
+.hl { color: var(--ours); font-weight: 700; }
+.hl-bad { color: var(--bad); font-weight: 700; }
+.note-box { border-left: 4px solid var(--ours); background: #fdf3f7; padding: 12px 16px; margin: 14px 0 16px; border-radius: 0 6px 6px 0; }
+.note-box p { margin: 0; }
+.links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.links a, .links span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 999px;
+  background: #363636; color: #fff; font-size: 18px; line-height: 1.2; text-decoration: none; }
+.links a:hover { background: #111; }
+.links span.soon { background: #b5b5b5; cursor: default; }
+.links i { font-size: 17px; }
+
+.teaser { margin: 30px auto 6px; }
+.teaser img { width: 100%; display: block; }
+.caption { font-size: 17.5px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; text-align: justify; hyphens: auto; }
+
+section { padding: 26px 0 8px; }
+h2 { font-size: 30px; font-weight: 700; margin: 0 0 14px; text-align: center; }
+h3 { font-size: 22px; font-weight: 700; margin: 26px 0 8px; }
+p { margin: 0 0 14px; text-align: justify; hyphens: auto; }
+figure { margin: 22px 0 18px; }
+figure img { width: 100%; display: block; margin: 0 auto; }
+figure.narrow img { max-width: 680px; }
+figure.narrow .caption { max-width: 900px; margin-left: auto; margin-right: auto; }
+.katex { font-size: 1.05em; }
+
+table { border-collapse: collapse; width: 100%; font-size: 18px; margin: 8px 0 16px; }
+th, td { text-align: left; padding: 6px 10px; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+thead th { border-top: 1.5px solid var(--fg); border-bottom: 1px solid var(--fg); font-weight: 700; }
+thead tr.sub th { border-top: 0; font-weight: 400; font-style: italic; color: var(--muted); }
+tbody tr:last-child td { border-bottom: 1.5px solid var(--fg); }
+tr.ours td { background: var(--oursL); }
+tr.ref td { color: var(--soft); font-style: italic; background: var(--grayL); }
+tr.sep td { border-top: 1px solid var(--line); }
+.yes { color: var(--edge); font-weight: 700; }
+.no { color: var(--bad); font-weight: 700; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+code, pre { font-family: "Latin Modern Mono", "CMU Typewriter Text", Menlo, Consolas, monospace; }
+code { font-size: 0.95em; }
+pre { background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font-size: 16.5px; line-height: 1.45; margin: 10px 0 16px; }
+ul, ol { margin: 0 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.three h3 { margin-top: 4px; font-size: 20px; }
+.three p { text-align: left; hyphens: manual; font-size: 18px; }
+.algo { border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px 4px; margin: 14px 0 16px; background: #fcfbfd; }
+.algo ol { margin: 4px 0 10px; }
+.thm { border-left: 4px solid var(--edge); background: #f4fafc; padding: 10px 16px; margin: 12px 0 14px; border-radius: 0 6px 6px 0; }
+.thm p { margin: 0 0 6px; }
+.thm p:last-child { margin-bottom: 0; }
+footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px 44px; font-size: 16px; color: var(--soft); text-align: center; }
+
+.takeaways { border: 1.5px solid var(--ours); border-radius: 10px; padding: 18px 22px 8px; margin: 22px 0 10px; background: #fdf6f9; }
+.takeaways ol { margin: 0 0 10px; padding-left: 24px; }
+.takeaways li { margin: 7px 0; }
+.limits li { margin: 7px 0; }
+
+/* interactive demo */
+.demo { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: start; margin: 12px 0 8px; }
+.demo svg { width: 100%; height: auto; display: block; }
+.controls label { display: block; font-size: 18px; margin: 10px 0 2px; }
+.controls input[type=range] { width: 100%; accent-color: var(--ours); }
+.controls .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.controls .seg button, .controls button.plain { font: inherit; font-size: 16.5px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 4px 13px; cursor: pointer; color: var(--fg); }
+.controls .seg button.on { background: var(--fg); border-color: var(--fg); color: #fff; }
+.controls button.plain { margin: 12px 6px 0 0; }
+.controls button.plain:hover { background: var(--grayL); }
+.readout { margin-top: 14px; font-size: 17.5px; line-height: 1.55; }
+.readout .bad { color: var(--bad); font-weight: 700; }
+.readout .good { color: var(--edge); font-weight: 700; }
+.legend { font-size: 16px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+.legend span.it { white-space: nowrap; margin-right: 12px; }
+figure.breakout { width: min(1400px, calc(100vw - 64px)); margin-left: 50%; transform: translateX(-50%); }
+figure.breakout .caption { max-width: 1116px; margin-left: auto; margin-right: auto; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.ring { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--bad); vertical-align: middle; margin-right: 4px; }
+.bars { margin-top: 12px; font-size: 15.5px; }
+.bar-head, .bar-row { display: grid; grid-template-columns: 70px 1fr 1fr 82px; gap: 8px; align-items: center; margin: 3px 0; }
+.bar-head { color: var(--soft); font-style: italic; }
+.bar-track { height: 12px; background: var(--grayL); border-radius: 3px; overflow: hidden; }
+.bar { display: block; height: 100%; }
+.bar.data { background: var(--fg); }
+.bar.model { background: var(--ours); }
+.bar-num { text-align: right; color: var(--muted); white-space: nowrap; }
+@media (max-width: 720px) {
+  .demo { grid-template-columns: 1fr; }
+  body { font-size: 18px; }
+  h1.title { font-size: 32px; }
+  .subtitle { font-size: 20px; }
+  h2 { font-size: 25px; }
+  .three { grid-template-columns: 1fr; gap: 6px; }
+  p, .caption { text-align: left; }
+  .links a, .links span { font-size: 16px; padding: 6px 14px; }
+  pre { font-size: 14.5px; }
+  table { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+<header class="container title-block">
+  <h1 class="title">Landing on the Right Faces:<br>Flow Matching for Data on Polytope Boundaries</h1>
+  <p class="subtitle">Lift each point into its face's projection cell, learn the lifted law with a flow, project back</p>
+  <p class="authors"><a href="/">Minghao Mou</a></p>
+  <p class="affil">Elmore Family School of Electrical and Computer Engineering, Purdue University</p>
+  <nav class="links" aria-label="Project links">
+    <span class="soon" title="Preprint coming soon"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Paper (soon)</span>
+    <span class="soon" title="Code will be released with the preprint"><i class="fa-brands fa-github" aria-hidden="true"></i>Code (soon)</span>
+    <a href="#bibtex"><i class="fa-solid fa-quote-right" aria-hidden="true"></i>BibTeX</a>
+  </nav>
+</header>
+
+<div class="container wide teaser">
+  <img src="figures/keyidea.svg" alt="Four panels on a pentagon. (a) Data points on the interior, an edge and a vertex, labeled by their active sets. (b) Each point is lifted outward along the normals of its binding constraints into its projection cell: strips outside edges, wedges outside vertices. (c) A flow is trained on the lifted points; its samples are projected back onto exact faces. (d) Without the lift, model error spreads a vertex's mass over neighboring cells; with the lift, the mass sits inside the vertex's cell.">
+  <p class="caption"><b>LiftFlow in one picture.</b> <b>(a)</b> Optimal solutions lie on faces of a polytope \(P(y)\); which constraints bind (the active set \(S\)) is what matters. <b>(b)</b> The points that project onto a face form a full-dimensional <em>cell</em>: the face plus its normal cone (orange: vertices; blue: edges). Each data point is lifted into its cell along \(A_S^\top\lambda\). <b>(c)</b> An unconstrained flow is trained on the lifted points; its samples are projected back, each onto an exact face, and face \(F\) appears with the probability the flow puts on its cell. <b>(d)</b> Without the lift (\(\eta=0\)) the data sit on cell boundaries, so model error sends many samples to neighboring faces; the lift moves the data inside the cells.</p>
+</div>
+
+<main class="container">
+
+<section>
+  <h2>Overview</h2>
+  <p>Many data sets put probability on the boundary of their domain. Data that solve an optimization problem or come out of a projection often lie on the <span class="hl">faces of a polytope</span>. A grid operator dispatches generators by solving an optimal power flow over a polytope that depends on the loads; a safety filter replaces a robot team's commands by the nearest velocities in a safe polytope that depends on the robots' positions. The <em>binding</em> constraints carry the meaning: which lines are congested and which generators are at their limits (and so the prices), or which robots the filter separates.</p>
+  <p>The output also depends on hidden factors, such as unreported costs or a robot's preferred speed, so the same observed input comes with outputs on different faces. We learn the <b>conditional distribution</b> of the output given the input. Its samples must be feasible, lie <em>exactly</em> on faces, and land on each face as often as the data do. A sample near a face binds no constraint, and a sample on the wrong face misreports congestion.</p>
+  <div class="three">
+    <div><h3>Exact faces</h3><p>Every sample is the exact projection of a flow sample, so its binding constraints hold with equality and its active set is well defined.</p></div>
+    <div><h3>Right frequencies</h3><p>Each face receives the probability the flow puts on its projection cell, and the active-set error vanishes with the flow's error.</p></div>
+    <div><h3>No multipliers needed</h3><p>Lift sizes are normal-cone coordinates: recorded multipliers when available, otherwise imputed by expectation maximization.</p></div>
+  </div>
+  <figure class="narrow">
+    <img src="figures/stratified_law.svg" alt="Three panels: samples of a law on the unit cube on vertices, edges, facets and the interior; the bar chart of face probabilities sorted by face dimension; the density on one edge.">
+    <p class="caption"><b>A law on faces</b> (a <em>stratified</em> law) on the cube \([0,1]^3\), induced by projecting a Gaussian onto it. (a) Samples on vertices (orange, area \(\propto\) probability), edges (blue), facets (gray dots) and the interior (rings). (b) The <em>active-set law</em> \(\pi\): the probability of each face. (c) The density on one edge. A good sampler must match both \(\pi\) and the densities on the faces.</p>
+  </figure>
+</section>
+
+<section>
+  <h2>Why Existing Constrained Samplers Fail</h2>
+  <p>Constrained generative models guarantee feasibility but target <em>interior</em> data. We prove that each family fails in a specific way:</p>
+  <ul>
+    <li><b>Interior samplers</b> (mirror maps, gauge maps, reflected processes, PolyFlow): a continuous one-to-one map from an open set lands in the interior, so <span class="hl-bad">no sample binds a constraint</span>. The active-set error equals the data's boundary mass; on LP solutions it is 1.</li>
+    <li><b>Ray-shooting guards</b> stop each step at the first constraint, so they reach facets, but <span class="hl-bad">almost never a face where two constraints meet</span>, such as a vertex.</li>
+    <li><b>Projecting a trained flow</b> reaches every face, but the data sit on the boundaries between projection cells. A model with error \(\sigma\) spreads each face's mass over a band that straddles neighboring cells, so <span class="hl-bad">a fixed share of samples lands on the wrong face</span> however small \(\sigma\) is: for data on vertices, the active-set error tends to \(1-\sum_v\pi_v\,\gamma_n(N_v)\) while the Wasserstein error tends to 0. On a cube in \(\mathbb R^n\) that limit is \(1-2^{-n}\).</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>As the flow's error vanishes</th><th class="c">Facets</th><th class="c">All faces</th><th class="c">Right faces</th></tr></thead>
+    <tbody>
+      <tr><td>Interior samplers (mirror, gauge, reflected, PolyFlow)</td><td class="c no">&#10007;</td><td class="c no">&#10007;</td><td class="c no">&#10007;</td></tr>
+      <tr><td>Ray-shooting guard</td><td class="c yes">&#10003;</td><td class="c no">&#10007;</td><td class="c no">&#10007;</td></tr>
+      <tr><td>Projection of a trained flow</td><td class="c yes">&#10003;</td><td class="c yes">&#10003;</td><td class="c no">&#10007;</td></tr>
+      <tr class="ours"><td><b>LiftFlow</b></td><td class="c yes">&#10003;</td><td class="c yes">&#10003;</td><td class="c yes">&#10003;</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Method: Lift, Flow, Project</h2>
+  <p>Mirror and gauge flows invert a one-to-one map onto the interior. LiftFlow instead inverts the <b>projection</b>, which is many-to-one. For a polytope \(P=\{x: Ax\le b,\ Ex=f\}\), the points that project onto a face \(F\) form a full-dimensional cell, the face widened outward along the normals of its binding constraints: \(C_F=\operatorname{relint}F+N_F\). These cells partition the whole space. Any point of the normal cone added to a data point projects back to that point, so we lift</p>
+  $$z \;=\; x + \eta\,\big(A_{S(x)}^\top\lambda + E^\top w\big),\qquad \lambda\ge 0,$$
+  <p>train an ordinary flow on the lifted points, and project its samples onto \(P(y)\). The coefficients \((\lambda,w)\) can come from several sources:</p>
+  <ul>
+    <li><b>KKT lift:</b> the solver's multipliers, when recorded. For a minimizer of a convex \(g\), \(z=x-\eta\nabla g(x)\) is a projected-gradient step that projects back to \(x\).</li>
+    <li><b>Pre-image lift:</b> when the data are projections \(x=\Pi_P(\tilde x)\) of observed points \(\tilde x\), use \(z=\tilde x\).</li>
+    <li><b>Random lift:</b> \(\lambda_i\sim\mathrm{Exp}(1)\), with no extra information.</li>
+    <li><b>EM lift:</b> when only \(x\) is observed, the coefficients are missing data, as in censored (Tobit) regression. A Gaussian mixture seen only through its projection is fitted by stochastic EM, and its posterior draws of \(\lambda\) give the lift.</li>
+  </ul>
+  <div class="algo">
+    <b>LiftFlow</b>
+    <ol>
+      <li><b>Lift:</b> \(z_i = x_i + \eta\,v_i\) with \(v_i\) in the normal cone of the face of \(x_i\).</li>
+      <li><b>Train:</b> fit \(v_\theta\) by conditional flow matching on \(\{(y_i, z_i)\}\); no constraint enters training.</li>
+      <li><b>Sample:</b> \(z_0\sim\mathcal N(0,I)\), integrate \(\dot z = v_\theta(z,t,y)\) to \(\hat z\).</li>
+      <li><b>Return:</b> \(\hat x = \Pi_{P(y)}(\hat z)\), its active set \(S(\hat x)\), and optionally the dual sample \((\hat z-\hat x)/\eta\).</li>
+    </ol>
+  </div>
+  <p>The scale \(\eta\) interpolates between two recipes. As \(\eta\to0\), LiftFlow trains on the data and projects at the end (FM + project). As \(\eta\to\infty\), the KKT lift learns the costs and then solves, a generative form of inverse optimization. We choose \(\eta\) on validation.</p>
+</section>
+
+<section id="demo">
+  <h2>Try It</h2>
+  <p>Data on a pentagon: each point solves \(\min_{x\in P}\|x-c\|^2\) for a hidden \(c\), so it lies in the interior, on an edge or on a vertex. The "flow" is a training point plus a Gaussian error of size \(\sigma\) (relative to the spread of the training points), as in the paper's analysis of projection. Set \(\eta=0\) to project the plain model, then raise \(\eta\) to lift.</p>
+  <div class="demo">
+    <svg id="demo-svg" viewBox="0 0 400 362" role="img" aria-labelledby="demo-t demo-d">
+      <title id="demo-t">Samples of the toy model projected onto a pentagon</title>
+      <desc id="demo-d">The pentagon in gray, the projection cells of its edges in light blue and of its vertices in light orange. Pink dots: samples that land on the same face as their training point. Purple rings: samples that land on a different face.</desc>
+    </svg>
+    <div class="controls">
+      <label for="eta">Lift scale \(\eta\) = <span id="eta-v">1.00</span></label>
+      <input id="eta" type="range" min="0" max="3" step="0.05" value="1">
+      <label for="sig">Model error \(\sigma\) = <span id="sig-v">0.10</span></label>
+      <input id="sig" type="range" min="0.01" max="0.4" step="0.01" value="0.1">
+      <label>Show</label>
+      <div class="seg" role="group" aria-label="What to show">
+        <button type="button" data-view="data">data &amp; lift</button><button type="button" data-view="lifted">flow samples &rarr; projection</button><button type="button" data-view="samples" class="on">projected samples</button>
+      </div>
+      <div><button type="button" class="plain" id="eta0">Set \(\eta=0\)</button><button type="button" class="plain" id="resample"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Resample</button></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="bars">
+        <div class="bar-head"><span></span><span>data</span><span>samples</span><span></span></div>
+        <div id="bars"></div>
+      </div>
+      <div class="legend"><span class="it"><span class="dot" style="background:var(--ours)"></span>same face as its training point</span> <span class="it"><span class="ring"></span>different face</span> <span class="it"><span class="dot" style="background:var(--fg)"></span>data</span></div>
+    </div>
+  </div>
+  <p class="caption">At \(\eta=0\), the transport error shrinks with \(\sigma\), but the active-set error stays near \(0.3\): vertex and edge points sit on cell boundaries, so their samples spill into the interior and onto neighboring faces. A lift moves them inside their cells and the error drops to about \(0.01\). For large \(\sigma\), very large \(\eta\) helps less, because the error is measured relative to the lifted points' spread. Everything is computed in your browser.</p>
+</section>
+
+<section>
+  <h2>Guarantees</h2>
+  <p>Write \(\mu(\cdot\mid y)\) for the data law, \(\nu\) for the law of the lifted points, \(\hat\nu\) for the flow's, and \(\hat\mu=\Pi_{P\#}\hat\nu\) for the law of the returned samples, with active-set laws \(\pi\) and \(\hat\pi\).</p>
+  <div class="thm">
+    <p><b>Projection characterizes laws on faces.</b> Projecting any law with a density puts mass \(\nu(C_F)\) on each face \(F\). Conversely, lifting with any normal-cone law that has a density gives \(\nu\) with a density and \(\Pi_{P\#}\nu=\mu\). So the stratified laws are exactly the projections of laws with densities.</p>
+  </div>
+  <div class="thm">
+    <p><b>Projection does not increase error.</b> For every \(p\ge1\),</p>
+    $$W_p(\mu,\hat\mu)\le W_p(\nu,\hat\nu),\qquad \mathrm{KL}(\mu\,\|\,\hat\mu)\le\mathrm{KL}(\nu\,\|\,\hat\nu),\qquad \mathrm{TV}(\pi,\hat\pi)\le\mathrm{TV}(\mu,\hat\mu)\le\mathrm{TV}(\nu,\hat\nu).$$
+    <p>Existing error bounds for diffusion and flow matching therefore carry over to the returned samples.</p>
+  </div>
+  <div class="thm">
+    <p><b>Active-set error from transport error.</b> If little lifted mass lies near cell boundaries, \(\nu(B_\delta)\le\beta\,\delta^\kappa\) (a <em>margin condition</em>), then</p>
+    $$\mathrm{TV}(\pi,\hat\pi)\;\le\;2\,\beta^{p/(p+\kappa)}\,W_p(\nu,\hat\nu)^{p\kappa/(p+\kappa)},$$
+    <p>and whenever \(\nu\) has a density, \(W_p(\nu,\hat\nu_k)\to0\) implies \(\mathrm{TV}(\pi,\hat\pi_k)\to0\).</p>
+  </div>
+  <p>This is why the lift matters: without it (\(\eta=0\)), every proper face's mass sits on the cell boundaries, the margin condition fails, and a vanishing Wasserstein error need not give a vanishing active-set error.</p>
+</section>
+
+<section>
+  <h2>Experiments</h2>
+  <p>We ask whether existing constrained samplers fail as predicted, whether the lift fixes this when multipliers are recorded, and whether it can be learned from solutions alone when faces rarely repeat. Baselines include interior samplers (Mirror FM, Gauge FM, PolyFlow), guards, FM + project and samplers that project every step (projected diffusion, PCFM), and methods with the same information as each lift: cost + solve (sees the hidden costs), face classifiers and a censored mixture (see only the inputs and solutions).</p>
+
+  <h3>Synthetic polytopes</h3>
+  <p>LP solutions (vertices), QP solutions (faces of all dimensions) and compositions with exact zeros on the simplex, in dimensions 2, 10 and 50.</p>
+  <figure class="breakout">
+    <img src="figures/synthetic_main.svg" alt="Four panels: active-set error against Wasserstein error relative to the noise floor for LP, QP and simplex data, and LiftFlow's active-set error against the mean lift length.">
+    <p class="caption"><b>Synthetic data at \(n=10\)</b> (mean over 5 seeds). (a)&ndash;(c) Active-set error against \(W_2\) relative to the noise floor. Interior samplers and the guard have active-set error 1 on LP and simplex data; projecting at the end reaches wrong faces, and projecting every step does not help. With multipliers (KKT lift), LiftFlow reaches the noise floor on LP and comes within 0.01 of it on QP. (d) LiftFlow against the lift length; left of the break: \(\eta=0\).</p>
+  </figure>
+  <div class="note-box"><p><b>Where simpler methods suffice.</b> With multipliers, cost + solve does almost as well; without them, these few faces are easier to classify than to lift, and a face classifier comes within 0.03 of the floor. LiftFlow targets the remaining case: <b>many faces and no multipliers</b>.</p></div>
+
+  <h3>Optimal power flow with hidden costs</h3>
+  <p>DC optimal power flow on the PGLib IEEE 118- and 300-bus and PEGASE 1354-bus networks. Random unit costs and a load-dependent fuel-price regime are hidden, so the dispatch given the loads is a multimodal law that no single OPF solve computes. We observe the loads and one dispatch per input. On the two larger networks, with 932 and 4,500 constraints, <span class="hl">99% of held-out dispatches have an active set that never occurs in training</span>.</p>
+  <div class="table-wrap"><table>
+    <thead>
+      <tr><th rowspan="2">Method</th><th class="c" colspan="2">118-bus (406)</th><th class="c" colspan="2">300-bus (932)</th><th class="c" colspan="2">1354-bus (4,500)</th></tr>
+      <tr class="sub"><th class="num">Bind.</th><th class="num">MMD</th><th class="num">Bind.</th><th class="num">MMD</th><th class="num">Bind.</th><th class="num">MMD</th></tr>
+    </thead>
+    <tbody>
+      <tr class="ref"><td>Fresh draws (reference)</td><td class="num">0.092</td><td class="num">0.007</td><td class="num">0.080</td><td class="num">0.006</td><td class="num">0.037</td><td class="num">0.024</td></tr>
+      <tr><td>FM + project</td><td class="num">0.487</td><td class="num">0.455</td><td class="num">0.500</td><td class="num">0.473</td><td class="num">0.385</td><td class="num">0.542</td></tr>
+      <tr><td>DiffOPF</td><td class="num">0.464</td><td class="num">0.457</td><td class="num">0.507</td><td class="num">0.484</td><td class="num">0.379</td><td class="num">0.536</td></tr>
+      <tr><td>DiffOPF, guided</td><td class="num">0.469</td><td class="num">0.434</td><td class="num">0.497</td><td class="num">0.459</td><td class="num">0.711</td><td class="num">0.607</td></tr>
+      <tr><td>Censored mixture</td><td class="num">0.197</td><td class="num">0.175</td><td class="num">0.168</td><td class="num">0.166</td><td class="num">0.102</td><td class="num">0.218</td></tr>
+      <tr><td>Face classifier</td><td class="num">0.190</td><td class="num">0.159</td><td class="num">0.325</td><td class="num">0.337</td><td class="num">0.366</td><td class="num">0.518</td></tr>
+      <tr><td>Per-constraint classifier</td><td class="num">0.316</td><td class="num">0.297</td><td class="num">0.400</td><td class="num">0.403</td><td class="num">0.364</td><td class="num">0.497</td></tr>
+      <tr><td>Autoregressive GNN</td><td class="num">0.174</td><td class="num">0.139</td><td class="num">0.266</td><td class="num">0.262</td><td class="num">0.307</td><td class="num">0.468</td></tr>
+      <tr><td>LiftFlow, random lift</td><td class="num">0.169</td><td class="num">0.144</td><td class="num">0.147</td><td class="num">0.133</td><td class="num">0.134</td><td class="num">0.254</td></tr>
+      <tr class="ours"><td><b>LiftFlow, EM lift</b></td><td class="num"><b>0.154</b></td><td class="num"><b>0.123</b></td><td class="num"><b>0.132</b></td><td class="num"><b>0.116</b></td><td class="num"><b>0.088</b></td><td class="num"><b>0.171</b></td></tr>
+      <tr class="ref sep"><td>LiftFlow, KKT lift (sees the hidden multipliers)</td><td class="num">0.140</td><td class="num">0.118</td><td class="num">0.110</td><td class="num">0.095</td><td class="num">0.069</td><td class="num">0.159</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">Per-input binding-frequency error (Bind.) and active-set MMD on held-out inputs, lower is better; number of constraints in parentheses. Mean over 5 seeds on the 118-bus network and 3 otherwise. Bold: best among methods that see only the loads and dispatches. Fresh draws: a second sample of the data at the same inputs.</p>
+  <figure class="narrow">
+    <img src="figures/opf2_binding.svg" alt="Three panels: per-input binding-frequency error, per-input active-set MMD, and congested lines per dispatch relative to the data, for every method on the three networks.">
+    <p class="caption"><b>Methods that generate dispatches directly</b> (FM + project, DiffOPF) produce only about half of the data's congested lines. Active-set generators fall behind as the network grows and almost every held-out active set is new. The lifts produce about 90% of the congested lines, and the EM lift is closest to the KKT lift, which uses the hidden multipliers. On minimum-cost routing on the SSN telecommunication network, with every held-out active set unseen, the EM lift again leads.</p>
+  </figure>
+
+  <h3>Public controllers behind action constraints</h3>
+  <p>The actions of public SAC policies for HalfCheetah, Walker2d and Humanoid pass through a published safety layer (our extension of one constraint to the five limbs of Humanoid). We observe only the state and the executed action. On Humanoid, the active sets of 28% of held-out steps never occur in training.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Binding-frequency error</th><th class="num">HalfCheetah</th><th class="num">Walker2d</th><th class="num">Humanoid</th></tr></thead>
+    <tbody>
+      <tr class="ref"><td>Same inputs, fresh noise (reference)</td><td class="num">0.095</td><td class="num">0.135</td><td class="num">0.049</td></tr>
+      <tr><td>FM + project</td><td class="num">0.628</td><td class="num">0.797</td><td class="num">0.732</td></tr>
+      <tr><td>FM + snap</td><td class="num">0.272</td><td class="num">0.743</td><td class="num">0.583</td></tr>
+      <tr><td>Face classifier</td><td class="num"><b>0.180</b></td><td class="num">0.451</td><td class="num">0.563</td></tr>
+      <tr><td>Per-constraint classifier</td><td class="num">0.182</td><td class="num">0.455</td><td class="num">0.370</td></tr>
+      <tr><td>Censored mixture</td><td class="num">0.304</td><td class="num">0.645</td><td class="num">0.353</td></tr>
+      <tr><td>Flow on the mixture</td><td class="num">0.329</td><td class="num">0.713</td><td class="num">0.437</td></tr>
+      <tr class="ours"><td><b>LiftFlow, EM lift</b></td><td class="num">0.193</td><td class="num"><b>0.437</b></td><td class="num"><b>0.333</b></td></tr>
+      <tr class="ref sep"><td>Pre-image lift (sees the unfiltered action)</td><td class="num">0.110</td><td class="num">0.366</td><td class="num">0.208</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">Held-out steps, mean over 5 seeds. LiftFlow with its EM lift beats the censored mixture, the flow on the mixture and FM + snap on every seed of every task. With few faces (HalfCheetah) it is slightly behind the classifiers in pooled error; on Humanoid the face classifier fails and LiftFlow is the most accurate method that sees only states and actions.</p>
+
+  <h3>Robots behind a safety filter</h3>
+  <p>We learn the joint velocity of up to 32 robots after a minimally invasive safety filter, from positions, goals and executed velocities only (up to 752 constraints; the active sets of 71% of held-out steps never occur in training). LiftFlow projects every sample onto the safe set, so its policy is collision-free.</p>
+  <figure class="breakout">
+    <img src="figures/robot_scene.svg" alt="Five panels: an episode of 16 coupled robots under the true controller, and the executed velocity at one held-out step in the data, FM + project, the censored mixture and LiftFlow with the EM lift, with binding pair constraints in orange.">
+    <p class="caption"><b>16 coupled robots.</b> (a) A circle-swap episode under the true controller. (b)&ndash;(e) The executed velocity at one held-out step in the data and in one sample of each method; orange segments are binding pair constraints (contacts), blue arrows robots at a speed or wall limit.</p>
+  </figure>
+  <p>Among methods that see only positions and velocities, the EM lift has the lowest binding-frequency error from 16 robots on, but it beats the censored mixture significantly only with 16 coupled robots. In closed loop it brings the times to goal closer to the true controller's with 8 and 16 independent and 16 coupled robots, and with 32 coupled robots the EM and random lifts bring every robot home in 48&ndash;50% of episodes, against 3% for the mixture.</p>
+</section>
+
+<section>
+  <h2>Takeaways</h2>
+  <div class="takeaways">
+    <ol>
+      <li><b>Wasserstein accuracy is not face accuracy.</b> A sampler can be arbitrarily close in \(W_2\) and still put a fixed share of its samples on the wrong faces, or on none.</li>
+      <li><b>Invert the projection, not a bijection.</b> Projection cells turn data on faces into a law with a density, which any flow can learn; projecting back lands on exact faces.</li>
+      <li><b>The lift buys margin.</b> Lifted points sit inside their cells, so the active-set error vanishes with the flow's error.</li>
+      <li><b>No multipliers? Impute them.</b> The EM lift predicts congestion on power grids with 99% unseen active sets better than every considered baseline that sees the same data.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Scope and Limitations</h2>
+  <ul class="limits">
+    <li><b>Lifting without multipliers is the weak point.</b> With few faces, a face classifier matches or beats LiftFlow; on simplex data, the errors of the random and EM lifts grow with dimension; and the EM lift improves only modestly on the censored mixture it builds on.</li>
+    <li><b>Per-input accuracy.</b> No method comes close to fresh draws of the data at the same input.</li>
+    <li><b>Cost and scope.</b> Each sample needs one exact projection (44&nbsp;&micro;s for 16 robots), the margin constant may be poor for degenerate polytopes, and nonconvex sets need another retraction.</li>
+  </ul>
+</section>
+
+<section id="bibtex">
+  <h2>BibTeX</h2>
+<pre><code>@misc{mou2026landing,
+  title  = {Landing on the Right Faces: Flow Matching for Data on Polytope Boundaries},
+  author = {Mou, Minghao},
+  year   = {2026}
+}</code></pre>
+</section>
+
+</main>
+
+<footer class="container">
+  Set in Latin Modern (GUST Font License). Layout after the Nerfies project page.
+</footer>
+<script src="demo.js"></script>
+</body>
+</html>

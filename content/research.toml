@@ -15,6 +15,12 @@ tags = ["generative models", "game theory", "variational inequalities", "power s
 link = "/fmvi/"
 
 [[items]]
+title = "LiftFlow: Landing on the Right Faces"
+content = "Flow matching for data on polytope faces, such as optimal dispatches and safety-filtered actions: lift each point into its face's projection cell, train a flow, and project, so samples land exactly on faces with the data's frequencies."
+tags = ["generative models", "optimization", "power systems", "robotics"]
+link = "/liftflow/"
+
+[[items]]
 title = "Coupled Energy Infrastructure Systems"
 content = "Modeling and analysis for infrastructure systems that connect energy, transportation, and decision-making layers."
 tags = ["energy", "transportation", "infrastructure"]
