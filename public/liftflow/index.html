@@ -45,6 +45,26 @@
 .bar.data { background: var(--fg); }
 .bar.model { background: var(--ours); }
 .bar-num { text-align: right; color: var(--muted); white-space: nowrap; }
+/* law-on-faces figure */
+.lawdemo { margin: 26px 0 8px; }
+.lawdemo .demo { align-items: center; }
+.lawdemo svg text { font-family: inherit; fill: var(--fg); }
+.lawdemo svg text.ax { font-size: 17px; fill: var(--muted); }
+.lawdemo svg text.tick { font-size: 12.5px; fill: var(--muted); }
+#law-cube { touch-action: none; cursor: grab; outline: none; }
+#law-cube:focus-visible { outline: 2px solid var(--line); border-radius: 6px; }
+#law-cube.dragging { cursor: grabbing; }
+#law-cube .hit { cursor: pointer; }
+#law-cube .hit.facet:hover { fill: var(--ours); fill-opacity: 0.08; }
+#law-cube .hit.edge:hover, #law-cube .hit.vertex:hover { stroke-opacity: 0.25; fill-opacity: 0.2; }
+#law-cube.dragging .hit:hover { fill-opacity: 0; stroke-opacity: 0; }
+#law-bars .hit { cursor: pointer; outline: none; }
+#law-bars .hit:hover rect:first-of-type, #law-bars .hit:focus rect:first-of-type { fill: var(--grayL); fill-opacity: 1; }
+.lawdemo .hint { font-size: 15.5px; color: var(--soft); text-align: center; margin: 4px 0 0; }
+.lawdemo .hint button.link { font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.lawdemo .panel-t { font-size: 16px; margin: 14px 0 2px; line-height: 1.45; }
+.lawdemo .panel-t .muted { color: var(--muted); }
+.lawdemo .readout { font-size: 16px; }
 @media (max-width: 720px) { .demo { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -78,9 +98,30 @@
     <div><h3>Right frequencies</h3><p>Each face receives the probability the flow puts on its projection cell, and the active-set error vanishes with the flow's error.</p></div>
     <div><h3>No multipliers needed</h3><p>Lift sizes are normal-cone coordinates: recorded multipliers when available, otherwise imputed by expectation maximization.</p></div>
   </div>
-  <figure class="narrow">
-    <img src="figures/stratified_law.svg" alt="Three panels: samples of a law on the unit cube on vertices, edges, facets and the interior; the bar chart of face probabilities sorted by face dimension; the density on one edge.">
-    <p class="caption"><b>A law on faces</b> (a <em>stratified</em> law) on the cube \([0,1]^3\), induced by projecting a Gaussian onto it. (a) Samples on vertices (orange, area \(\propto\) probability), edges (blue), facets (gray dots) and the interior (rings). (b) The <em>active-set law</em> \(\pi\): the probability of each face. (c) The density on one edge. A good sampler must match both \(\pi\) and the densities on the faces.</p>
+  <figure class="lawdemo" id="lawdemo">
+    <div class="demo">
+      <div>
+        <svg id="law-cube" viewBox="0 36 400 336" tabindex="0" role="img" aria-labelledby="law-cube-t">
+          <title id="law-cube-t">Samples on the unit cube, colored by the dimension of their face. Drag or use the arrow keys to rotate; click a vertex, edge or facet to select it.</title>
+        </svg>
+        <p class="hint"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> drag to rotate &middot; click a vertex, edge or facet &middot; <button type="button" class="link" id="law-reset">reset view</button></p>
+      </div>
+      <div class="controls">
+        <label for="law-s">Gaussian scale \(s\) = <span id="law-s-v">0.45</span></label>
+        <input id="law-s" type="range" min="0.1" max="1.2" step="0.01" value="0.45">
+        <label for="law-n">Samples \(n\) = <span id="law-n-v">400</span></label>
+        <input id="law-n" type="range" min="50" max="3000" step="50" value="400">
+        <div><button type="button" class="plain" id="law-resample"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Resample</button></div>
+        <div class="readout" id="law-readout" aria-live="polite"></div>
+        <p class="panel-t">Active-set law \(\pi\): bars = sample frequency, black ticks = exact. Click a bar to select its face.</p>
+        <svg id="law-bars" viewBox="0 0 400 170" aria-label="Active-set law: sample frequency and exact probability of each face"></svg>
+        <p class="panel-t"><span id="law-title"></span><br><span id="law-pi" class="muted"></span></p>
+        <svg id="law-face" viewBox="0 0 400 168" aria-live="polite" aria-label="Law on the selected face"></svg>
+        <div class="legend"><span class="it"><span class="dot" style="background:var(--vtx)"></span>vertex (area \(\propto\) frequency)</span> <span class="it"><span class="dot" style="background:var(--edge)"></span>edge</span> <span class="it"><span class="dot" style="background:var(--soft)"></span>facet</span> <span class="it"><span class="ring" style="border-color:var(--soft);border-width:1.5px"></span>interior</span> <span class="it"><span class="dot" style="background:var(--ours)"></span>selected face</span></div>
+      </div>
+    </div>
+    <noscript><img src="figures/stratified_law.svg" alt="Three panels: samples of a law on the unit cube on vertices, edges, facets and the interior; the bar chart of face probabilities sorted by face dimension; the density on one edge."></noscript>
+    <p class="caption"><b>A law on faces</b> (a <em>stratified</em> law) on the cube \([0,1]^3\), induced by projecting a Gaussian \(\mathcal N(m,s^2I)\) onto it: \(x=\operatorname{clip}(z)\). The probability \(\pi\) of each face (its active-set law) and the law on each face are exact, because the coordinates are independent. Resample to see the empirical \(\pi\) fluctuate around the exact one, and select a face to see its law: a point mass on a vertex, a density on an edge or facet. A good sampler must match both \(\pi\) and the laws on the faces.</p>
   </figure>
 </section>
 
@@ -310,5 +351,6 @@
 </footer>
 <script src="/project-page/page.js"></script>
 <script src="demo.js"></script>
+<script src="lawcube.js"></script>
 </body>
 </html>
