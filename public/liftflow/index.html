@@ -45,6 +45,24 @@
 .bar.data { background: var(--fg); }
 .bar.model { background: var(--ours); }
 .bar-num { text-align: right; color: var(--muted); white-space: nowrap; }
+/* closed-loop race */
+.race-demo { margin: 26px auto 10px; }
+.race-controls { max-width: 760px; margin: 0 auto 8px; }
+.race-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.race-panel { border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 4px; background: #fff; }
+.race-panel.truth { background: var(--grayL); }
+.race-panel.ours { border: 2px solid var(--ours); }
+.race-panel svg { width: 100%; height: auto; display: block; }
+.race-panel svg text { font-family: inherit; }
+.race-panel svg text.race-tick { font-size: 12px; fill: var(--muted); }
+.race-title { font-weight: 700; font-size: 16.5px; margin: 0 0 4px; }
+.race-panel.ours .race-title { color: var(--ours); }
+.race-stat { font-size: 14.5px; color: var(--muted); margin: 4px 0 2px; min-height: 2.6em; line-height: 1.35; }
+.race-done { color: var(--edge); font-weight: 700; }
+.race-fail { color: var(--bad); font-weight: 700; }
+.race-summary { max-width: 900px; margin: 14px auto 0; }
+@media (max-width: 1000px) { .race-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .race-grid { grid-template-columns: 1fr; } }
 /* robots animation */
 .robots-demo { margin: 22px 0 10px; }
 .robots-demo svg text { font-family: inherit; }
@@ -312,6 +330,18 @@
     </div>
     <p class="caption"><b>The data, in motion.</b> Ground-truth episodes of the benchmark: each robot heads to its goal at a hidden speed and passing side, and the safety filter replaces the joint command by its projection onto the polytope of safe velocities (speed limits, walls, and one constraint per pair of robots). The set of binding constraints changes from step to step and rarely repeats; this pattern, not only the velocity, is what a generative model must reproduce. Robots are drawn as disks of half the safety distance, so touching disks are exactly at the safety distance. Simulated with the paper's code; one sample of each learned policy is shown in the figure below.</p>
   </figure>
+  <figure class="race-demo breakout" id="race-demo">
+    <div class="race-controls controls">
+      <div class="seg" role="group" aria-label="Episode" id="race-eps"></div>
+      <div class="rb-play-row"><button type="button" class="plain" id="race-play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
+        <label class="rb-inline" for="race-speed">speed</label> <select id="race-speed"><option value="1">1&times;</option><option value="2" selected>2&times;</option><option value="4">4&times;</option></select>
+        <span class="rb-clock" id="race-time">0.0 s</span></div>
+      <input id="race-t" type="range" min="0" max="1" step="1" value="0" aria-label="Time step">
+    </div>
+    <div class="race-grid" id="race-grid"></div>
+    <div class="table-wrap race-summary" id="race-summary"></div>
+    <p class="caption"><b>Closed loop: same start, different policies.</b> 16 coupled robots. Each learned policy samples the joint velocity from the current positions and goals at every step, and its sample is executed; the truth is the data's controller with the same starts and goals. Pink links: pairs at the safety distance; blue rings: robots at their speed limit; filled squares: robots home. The episodes are the first circle-swap and random-goal episodes of 100 (chosen by index, not by outcome), from one training seed; the table covers all 100. Robots of every policy stay safe, because every sample is projected onto the safe set; what differs is how faithfully the policy reproduces the data's binding patterns, and with them how the fleet moves.</p>
+  </figure>
   <figure class="breakout">
     <img src="figures/robot_scene.svg" alt="Five panels: an episode of 16 coupled robots under the true controller, and the executed velocity at one held-out step in the data, FM + project, the censored mixture and LiftFlow with the EM lift, with binding pair constraints in orange.">
     <p class="caption"><b>16 coupled robots.</b> (a) A circle-swap episode under the true controller. (b)&ndash;(e) The executed velocity at one held-out step in the data and in one sample of each method; orange segments are binding pair constraints (contacts), blue arrows robots at a speed or wall limit.</p>
@@ -391,5 +421,6 @@
 <script src="demo.js"></script>
 <script src="lawcube.js"></script>
 <script src="robots.js"></script>
+<script src="robots_race.js"></script>
 </body>
 </html>
