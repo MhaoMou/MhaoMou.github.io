@@ -68,6 +68,7 @@
 
   const LF = { V, EDGE, NF, faceDim, project, makeData, simulate };
   if (typeof module !== "undefined") module.exports = LF;
+  if (typeof window !== "undefined") window.LiftFlowToy = LF;
   if (typeof document === "undefined") return;
 
   // ---------------- UI ----------------

@@ -63,6 +63,14 @@
 .race-summary { max-width: 900px; margin: 14px auto 0; }
 @media (max-width: 1000px) { .race-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .race-grid { grid-template-columns: 1fr; } }
+/* congestion on the grid */
+.grid-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid-row .race-stat { min-height: 2.8em; }
+#grid-bars .hit { cursor: pointer; outline: none; }
+#grid-bars .hit:hover rect:first-of-type, #grid-bars .hit:focus rect:first-of-type { fill: var(--grayL); fill-opacity: 1; }
+.grid-demo .readout { margin-top: 8px; }
+button.plain:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 900px) { .grid-row { grid-template-columns: 1fr; } }
 /* robots animation */
 .robots-demo { margin: 22px 0 10px; }
 .robots-demo svg text { font-family: inherit; }
@@ -175,6 +183,19 @@
       <tr class="ours"><td><b>LiftFlow</b></td><td class="c yes">&#10003;</td><td class="c yes">&#10003;</td><td class="c yes">&#10003;</td></tr>
     </tbody>
   </table></div>
+  <figure class="race-demo breakout" id="fail-demo">
+    <div class="race-controls controls">
+      <label for="fail-sig">Model error \(\sigma\) = <span id="fail-sig-v">0.10</span></label>
+      <input id="fail-sig" type="range" min="0.01" max="0.4" step="0.01" value="0.1">
+      <div class="rb-play-row"><button type="button" class="plain" id="fail-play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
+        <button type="button" class="plain" id="fail-resample"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Resample</button>
+        <span class="rb-clock" id="fail-time">t = 0.00</span></div>
+      <input id="fail-t" type="range" min="0" max="130" step="1" value="0" aria-label="Flow time">
+    </div>
+    <div class="race-grid" id="fail-grid"></div>
+    <div class="legend" style="text-align:center"><span class="it"><span class="dot" style="background:var(--fg);opacity:.5"></span>in flight</span> <span class="it"><span class="dot" style="background:var(--ours)"></span>landed on its training point's face</span> <span class="it"><span class="ring"></span>landed on a different face</span> <span class="it">bars: share of samples; black ticks: data</span></div>
+    <p class="caption"><b>One flow, four ways to land.</b> The data of the <a href="#demo">toy below</a>: solutions of a QP on a pentagon, in the interior, on edges and on vertices. Every panel draws the same training points and sources and adds the same model error \(\sigma\); only the way samples reach the pentagon differs. The <em>interior map</em> learns in the image of a gauge map (boundary data shrunk toward the center by \(10^{-3}\)): samples crowd the boundary but none binds a constraint. The <em>guard</em> stops each straight path at the first constraint it crosses, so it reaches edges but never a vertex. <em>FM + project</em> reaches every face, but data on cell boundaries spill onto neighboring faces. <em>LiftFlow</em> (KKT lift, \(\eta=1\)) moves the data inside their cells first. A sample is on a face when a constraint holds with equality.</p>
+  </figure>
 </section>
 
 <section>
@@ -286,6 +307,27 @@
     <img src="figures/opf2_binding.svg" alt="Three panels: per-input binding-frequency error, per-input active-set MMD, and congested lines per dispatch relative to the data, for every method on the three networks.">
     <p class="caption"><b>Methods that generate dispatches directly</b> (FM + project, DiffOPF) produce only about half of the data's congested lines. Active-set generators fall behind as the network grows and almost every held-out active set is new. The lifts produce about 90% of the congested lines, and the EM lift is closest to the KKT lift, which uses the hidden multipliers. On minimum-cost routing on the SSN telecommunication network<cite data-key="sen1994network"></cite>, with every held-out active set unseen, the EM lift again leads.</p>
   </figure>
+  <figure class="race-demo grid-demo breakout" id="grid-demo">
+    <div class="race-controls controls">
+      <div class="seg" role="group" aria-label="Operating condition" id="grid-inputs"></div>
+      <div class="seg" role="group" aria-label="Method" id="grid-methods" style="margin-top:8px"></div>
+      <div class="rb-play-row"><button type="button" class="plain" id="grid-draw"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Draw again</button></div>
+      <div class="readout" id="grid-readout" aria-live="polite"></div>
+    </div>
+    <div class="grid-row">
+      <div class="race-panel truth"><div class="race-title">Data: an OPF solve with new hidden costs</div>
+        <svg id="grid-map-d" viewBox="0 0 300 300" role="img" aria-label="IEEE 118-bus network; congested lines of one data solve in pink, how often each line is congested as pale width"></svg>
+        <div class="race-stat" id="grid-stat-d"></div></div>
+      <div class="race-panel"><div class="race-title"><span id="grid-title-m"></span>: a sample</div>
+        <svg id="grid-map-m" viewBox="0 0 300 300" role="img" aria-label="IEEE 118-bus network; congested lines of one model sample in pink, how often each line is congested as pale width"></svg>
+        <div class="race-stat" id="grid-stat-m"></div></div>
+      <div class="race-panel"><div class="race-title">How often each line is congested</div>
+        <p class="race-stat" style="min-height:0">pink bars: the method; black ticks: the data (100 draws each). Hover a line to find it on the maps.</p>
+        <svg id="grid-bars" viewBox="0 0 300 220" aria-label="Congestion frequency of each line: method bars and data ticks"></svg></div>
+    </div>
+    <div class="legend" style="text-align:center"><span class="it"><span class="rb-arrow" style="border-top:3px solid var(--ours)"></span>congested line (this draw)</span> <span class="it"><span class="rb-arrow" style="border-top:6px solid var(--oursL)"></span>how often it is congested</span> <span class="it"><span class="rb-goal" style="background:var(--fg)"></span>generator</span> <span class="it"><span class="ring" style="border-color:var(--edge);border-width:1.5px"></span>renewable site</span></div>
+    <p class="caption"><b>Which lines congest.</b> IEEE 118-bus network (bus layout drawn by a graph-drawing algorithm, not geography). For a held-out operating condition, the hidden costs and the fuel-price regime change from solve to solve, so the congested lines change too; each method sees only the loads and renewables and should reproduce this variety. Conditions 1&ndash;6 are the first held-out conditions by index; numbers are from seed 0 of the paper's runs (100 solves or samples per condition), and over all 200 conditions they match the paper's line binding errors for that seed.</p>
+  </figure>
 
   <h3>Public controllers behind action constraints</h3>
   <p>The actions of public SAC policies<cite data-key="haarnoja2018soft,raffin2020rlzoo"></cite> for HalfCheetah, Walker2d and Humanoid pass through a published safety layer<cite data-key="kasaura2023benchmarking"></cite> (our extension of one constraint to the five limbs of Humanoid). We observe only the state and the executed action. On Humanoid, the active sets of 28% of held-out steps never occur in training.</p>
@@ -341,6 +383,16 @@
     <div class="race-grid" id="race-grid"></div>
     <div class="table-wrap race-summary" id="race-summary"></div>
     <p class="caption"><b>Closed loop: same start, different policies.</b> 16 coupled robots. Each learned policy samples the joint velocity from the current positions and goals at every step, and its sample is executed; the truth is the data's controller with the same starts and goals. Pink links: pairs at the safety distance; blue rings: robots at their speed limit; filled squares: robots home. The episodes are the first circle-swap and random-goal episodes of 100 (chosen by index, not by outcome), from one training seed; the table covers all 100. Robots of every policy stay safe, because every sample is projected onto the safe set; what differs is how faithfully the policy reproduces the data's binding patterns, and with them how the fleet moves.</p>
+  </figure>
+  <figure class="race-demo breakout" id="temporal-demo">
+    <div class="grid-row">
+      <div class="race-panel"><div class="race-title">(a) Robots at their goals</div><svg id="tp-home" viewBox="0 0 300 190" role="img" aria-label="Share of robots within 0.1 of their goals over time, for the true controller and three learned policies"></svg></div>
+      <div class="race-panel"><div class="race-title">(b) Pairs at the safety distance</div><svg id="tp-pairs" viewBox="0 0 300 190" role="img" aria-label="Mean number of binding pair constraints over time"></svg></div>
+      <div class="race-panel"><div class="race-title">(c) How long contacts last</div><svg id="tp-dur" viewBox="0 0 300 190" role="img" aria-label="Share of contacts lasting longer than d, log scale"></svg></div>
+    </div>
+    <div class="legend" style="text-align:center"><span class="it"><span class="rb-arrow dashed" style="border-top-color:var(--fg)"></span>true controller</span> <span class="it"><span class="rb-arrow" style="border-top-color:var(--ours)"></span>LiftFlow, EM lift</span> <span class="it"><span class="rb-arrow" style="border-top-color:var(--edge)"></span>censored mixture</span> <span class="it"><span class="rb-arrow" style="border-top-color:var(--vtx)"></span>FM + project</span> <span class="it">shading: range over 5 seeds; gray line: time in the race above</span></div>
+    <div class="table-wrap race-summary" id="temporal-summary"></div>
+    <p class="caption"><b>Closed loop over time.</b> The race above, averaged over 100 episodes and 5 training seeds. (a) Share of robots within 0.1 of their goals. (b) Mean number of binding pair constraints. (c) Share of contacts (a pair constraint binding over consecutive steps) that last longer than \(d\). Robots-at-goal gap: area between the curves in (a); contact-curve error: total gap between the curves in (b) relative to the true controller's; contact-duration gap: \(W_1\) between the durations in (c). On average, LiftFlow follows the true controller most closely in all three (on every seed in (a) and (c), on 4 of 5 in (b)). Every learned policy draws a fresh velocity at each step and breaks contacts into shorter pieces than the true controller does; LiftFlow does so least.</p>
   </figure>
   <figure class="breakout">
     <img src="figures/robot_scene.svg" alt="Five panels: an episode of 16 coupled robots under the true controller, and the executed velocity at one held-out step in the data, FM + project, the censored mixture and LiftFlow with the EM lift, with binding pair constraints in orange.">
@@ -419,8 +471,11 @@
 </footer>
 <script src="/project-page/page.js"></script>
 <script src="demo.js"></script>
+<script src="samplers.js"></script>
 <script src="lawcube.js"></script>
+<script src="grid.js"></script>
 <script src="robots.js"></script>
 <script src="robots_race.js"></script>
+<script src="temporal.js"></script>
 </body>
 </html>

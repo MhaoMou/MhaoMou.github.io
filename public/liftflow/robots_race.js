@@ -109,7 +109,10 @@
     const c = pn.spark.querySelector(".race-cursor"), xc = 4 + s * (W - 8) / (E.T - 1);
     c.setAttribute("x1", xc); c.setAttribute("x2", xc);
   }
-  function render() { panels.forEach(drawArena); $("race-time").textContent = (t * E.dt).toFixed(1) + " s"; $("race-t").value = t; }
+  function render() {
+    panels.forEach(drawArena); $("race-time").textContent = (t * E.dt).toFixed(1) + " s"; $("race-t").value = t;
+    document.dispatchEvent(new CustomEvent("liftflow:race-time", { detail: t * E.dt }));      // temporal.js cursor
+  }
 
   // ---- aggregate over all episodes ----
   function summary() {
