@@ -45,6 +45,21 @@
 .bar.data { background: var(--fg); }
 .bar.model { background: var(--ours); }
 .bar-num { text-align: right; color: var(--muted); white-space: nowrap; }
+/* robots animation */
+.robots-demo { margin: 22px 0 10px; }
+.robots-demo svg text { font-family: inherit; }
+.robots-demo svg text.rb-id { font-size: 11px; fill: var(--fg); }
+.robots-demo svg text.rb-tick { font-size: 12.5px; fill: var(--muted); }
+#rb-raster { cursor: pointer; }
+.rb-play-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rb-play-row button.plain { margin: 12px 4px 0 0; }
+.rb-play-row .rb-inline { display: inline; font-size: 16px; margin: 12px 0 0; }
+.rb-play-row select { font: inherit; font-size: 15px; margin-top: 12px; }
+.rb-clock { margin: 12px 0 0 auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+#rb-t { width: 100%; accent-color: var(--ours); margin-top: 8px; }
+.rb-arrow { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--fg); vertical-align: middle; margin-right: 4px; }
+.rb-arrow.dashed { border-top: 2px dashed var(--soft); }
+.rb-goal { display: inline-block; width: 8px; height: 8px; border: 1.5px solid var(--fg); vertical-align: middle; margin-right: 4px; }
 /* law-on-faces figure */
 .lawdemo { margin: 26px 0 8px; }
 .lawdemo .demo { align-items: center; }
@@ -62,7 +77,7 @@
 #law-bars .hit:hover rect:first-of-type, #law-bars .hit:focus rect:first-of-type { fill: var(--grayL); fill-opacity: 1; }
 .lawdemo .hint { font-size: 15.5px; color: var(--soft); text-align: center; margin: 4px 0 0; }
 .lawdemo .hint button.link { font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-.lawdemo .panel-t { font-size: 16px; margin: 14px 0 2px; line-height: 1.45; }
+.lawdemo .panel-t, .robots-demo .panel-t { font-size: 16px; margin: 14px 0 2px; line-height: 1.45; }
 .lawdemo .panel-t .muted { color: var(--muted); }
 .lawdemo .readout { font-size: 16px; }
 @media (max-width: 720px) { .demo { grid-template-columns: 1fr; } }
@@ -274,6 +289,29 @@
 
   <h3>Robots behind a safety filter</h3>
   <p>We learn the joint velocity of up to 32 robots after a minimally invasive safety filter<cite data-key="ames2019control,wang2017safety"></cite>, from positions, goals and executed velocities only (up to 752 constraints; the active sets of 71% of held-out steps never occur in training). LiftFlow projects every sample onto the safe set, so its policy is collision-free.</p>
+  <figure class="robots-demo" id="robots-demo">
+    <div class="demo">
+      <div>
+        <svg id="rb-arena" viewBox="0 0 420 420" role="img" aria-labelledby="rb-arena-t">
+          <title id="rb-arena-t">Robots moving to their goals behind a safety filter; binding constraints are drawn as they occur.</title>
+        </svg>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Episode">
+          <button type="button" data-ep="n8_circle" class="on">8 robots: swap</button><button type="button" data-ep="n8_random">8 robots: random goals</button><button type="button" data-ep="n16_coupled">16 coupled robots</button>
+        </div>
+        <div class="rb-play-row"><button type="button" class="plain" id="rb-play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
+          <label class="rb-inline" for="rb-speed">speed</label> <select id="rb-speed"><option value="0.5">0.5&times;</option><option value="1" selected>1&times;</option><option value="2">2&times;</option></select>
+          <span class="rb-clock" id="rb-time">0.00 s</span></div>
+        <input id="rb-t" type="range" min="0" max="1" step="1" value="0" aria-label="Time step">
+        <div class="readout" aria-live="polite"><div id="rb-now"></div><div id="rb-sets"></div></div>
+        <p class="panel-t">Binding constraints over time (one row per constraint that ever binds; click to jump):</p>
+        <svg id="rb-raster" viewBox="0 0 400 220" aria-label="Raster of binding constraints over time"></svg>
+        <div class="legend"><span class="it"><span class="dot" style="background:var(--ours)"></span>pair at the safety distance</span> <span class="it"><span class="dot" style="background:var(--vtx)"></span>robot at a wall</span> <span class="it"><span class="dot" style="background:var(--edge)"></span>robot at its speed limit</span><br><span class="it"><span class="rb-arrow"></span>executed velocity</span> <span class="it"><span class="rb-arrow dashed"></span>nominal (what the controller asked)</span> <span class="it"><span class="rb-goal"></span>goal</span></div>
+      </div>
+    </div>
+    <p class="caption"><b>The data, in motion.</b> Ground-truth episodes of the benchmark: each robot heads to its goal at a hidden speed and passing side, and the safety filter replaces the joint command by its projection onto the polytope of safe velocities (speed limits, walls, and one constraint per pair of robots). The set of binding constraints changes from step to step and rarely repeats; this pattern, not only the velocity, is what a generative model must reproduce. Robots are drawn as disks of half the safety distance, so touching disks are exactly at the safety distance. Simulated with the paper's code; one sample of each learned policy is shown in the figure below.</p>
+  </figure>
   <figure class="breakout">
     <img src="figures/robot_scene.svg" alt="Five panels: an episode of 16 coupled robots under the true controller, and the executed velocity at one held-out step in the data, FM + project, the censored mixture and LiftFlow with the EM lift, with binding pair constraints in orange.">
     <p class="caption"><b>16 coupled robots.</b> (a) A circle-swap episode under the true controller. (b)&ndash;(e) The executed velocity at one held-out step in the data and in one sample of each method; orange segments are binding pair constraints (contacts), blue arrows robots at a speed or wall limit.</p>
@@ -352,5 +390,6 @@
 <script src="/project-page/page.js"></script>
 <script src="demo.js"></script>
 <script src="lawcube.js"></script>
+<script src="robots.js"></script>
 </body>
 </html>
