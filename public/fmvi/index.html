@@ -13,89 +13,9 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
         onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<link rel="stylesheet" href="/project-page/page.css">
 <style>
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
-@font-face { font-family: "Latin Modern Mono"; src: url("fonts/lmmono10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-
-:root { --fg: #1a1a1a; --muted: #4a4a4a; --soft: #6b6b6b; --line: #dcdcdc; --code: #f6f6f4; --dark: #1F4E79; --red: #C0392B; }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: #ffffff; color: var(--fg);
-  font-family: "Latin Modern Roman", "CMU Serif", "Computer Modern Serif", Georgia, serif;
-  font-size: 20px; line-height: 1.55; }
-a { color: var(--dark); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.container { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
-.wide { max-width: 1400px; }
-
-
-.title-block { text-align: center; padding: 56px 20px 18px; }
-h1.title { font-size: 44px; font-weight: 700; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.005em; }
-.subtitle { font-size: 24px; margin: 0 0 22px; color: var(--muted); }
-.authors { font-size: 21px; margin: 0; }
-.affil { font-size: 18px; color: var(--soft); margin: 2px 0 22px; }
-.links span.soon { background: #b5b5b5; cursor: default; }
-.title-block p { text-align: center; }
-.hl { color: var(--dark); font-weight: 700; }
-.hl-red { color: var(--red); font-weight: 700; }
-.note-box { border-left: 4px solid var(--dark); background: #f3f7fb; padding: 12px 16px; margin: 14px 0 16px; border-radius: 0 6px 6px 0; }
-.note-box p { margin: 0; }
-.links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
-.links a, .links span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 999px;
-  background: #363636; color: #fff; font-size: 18px; line-height: 1.2; text-decoration: none; }
-.links a:hover { background: #111; }
-.links i { font-size: 17px; }
-
-.teaser { margin: 30px auto 6px; }
-.teaser img { width: 100%; display: block; }
-.caption { font-size: 17.5px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; text-align: justify; hyphens: auto; }
-
-section { padding: 26px 0 8px; }
-h2 { font-size: 30px; font-weight: 700; margin: 0 0 14px; text-align: center; }
-h3 { font-size: 22px; font-weight: 700; margin: 26px 0 8px; }
-p { margin: 0 0 14px; text-align: justify; hyphens: auto; }
-figure { margin: 22px 0 18px; }
-figure img { width: 100%; display: block; margin: 0 auto; }
-figure.narrow img { max-width: 560px; }
-figure.narrow .caption { max-width: 820px; margin-left: auto; margin-right: auto; text-align: left; }
-.katex { font-size: 1.05em; }
-
-table { border-collapse: collapse; width: 100%; font-size: 18px; margin: 8px 0 16px; }
-th, td { text-align: left; padding: 6px 10px; vertical-align: top; }
-td.num, th.num { text-align: right; white-space: nowrap; }
-thead th { border-top: 1.5px solid var(--fg); border-bottom: 1px solid var(--fg); font-weight: 700; }
-tbody tr:last-child td { border-bottom: 1.5px solid var(--fg); }
-tr.group td { font-style: italic; color: var(--muted); padding-top: 12px; }
-tr.ours td { background: #f3f7fb; }
-tr.ref td { color: var(--soft); font-style: italic; }
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-
-code, pre { font-family: "Latin Modern Mono", "CMU Typewriter Text", Menlo, Consolas, monospace; }
-code { font-size: 0.95em; }
-pre { background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font-size: 16.5px; line-height: 1.45; margin: 10px 0 16px; }
-ul { margin: 0 0 14px; padding-left: 26px; }
-li { margin: 5px 0; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
-.two h3 { margin-top: 4px; }
-.two p { text-align: left; hyphens: manual; }
-.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.three h3 { margin-top: 4px; font-size: 20px; }
-.three p { text-align: left; hyphens: manual; font-size: 18px; }
-footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px 44px; font-size: 16px; color: var(--soft); text-align: center; }
-
-.takeaways { border: 1.5px solid var(--dark); border-radius: 10px; padding: 18px 22px 8px; margin: 22px 0 10px; background: #f6f9fc; }
-.takeaways h3 { margin: 0 0 8px; color: var(--dark); }
-.takeaways ol { margin: 0 0 10px; padding-left: 24px; }
-.takeaways li { margin: 7px 0; }
-.cite { white-space: nowrap; }
-.refs { font-size: 17px; line-height: 1.5; color: var(--muted); padding-left: 30px; }
-.refs li { margin: 0 0 6px; }
-.refs li:target { background: #f3f7fb; }
-.limits li { margin: 7px 0; }
-
+:root { --dark: #1F4E79; --red: #C0392B; }
 /* interactive demo */
 .demo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; margin: 12px 0 8px; }
 .demo svg { width: 100%; height: auto; display: block; }
@@ -111,17 +31,6 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
 .readout .bad { color: var(--red); font-weight: 700; }
 .readout .good { color: var(--dark); font-weight: 700; }
 @media (max-width: 720px) { .demo { grid-template-columns: 1fr; } }
-@media (max-width: 720px) {
-  body { font-size: 18px; }
-  h1.title { font-size: 32px; }
-  .subtitle { font-size: 20px; }
-  h2 { font-size: 25px; }
-  .two, .three { grid-template-columns: 1fr; gap: 6px; }
-  p, .caption { text-align: left; }
-  .links a, .links span { font-size: 16px; padding: 6px 14px; }
-  pre { font-size: 14.5px; }
-  table { font-size: 16px; }
-}
 </style>
 </head>
 <body>
@@ -148,8 +57,8 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
 
 <section>
   <h2>Overview</h2>
-  <p>Variational inequalities (VIs) describe optimization, equilibrium, and multi-agent decision problems in one framework. In practice the VI depends on <span class="hl">exogenous parameters</span>, such as travel demand, grid load, or market conditions, and must be solved again for every new instance. Two things make this hard: classical solvers start from scratch on every instance, and when the <span class="hl-red">solution set is not a single point</span>, a solver returns one solution and discards the alternatives that a downstream criterion (welfare, cost, robustness) might prefer.</p>
-  <p>We treat the problem as <b>learning a distribution over solutions</b>. A conditional flow-matching model is trained once, on solutions computed offline. For a new instance it <span class="hl">samples many candidate solutions in milliseconds</span>, and a criterion selects among them after the fact. We prove that the learned distribution, the feasibility of the samples, and their VI gap are all controlled by the flow-matching error, and give finite-sample rates.</p>
+  <p>Variational inequalities (VIs) describe optimization, equilibrium, and multi-agent decision problems in one framework<cite data-key="facchinei2003finite"></cite>. In practice the VI depends on <span class="hl">exogenous parameters</span>, such as travel demand, grid load, or market conditions, and must be solved again for every new instance. Two things make this hard: classical solvers start from scratch on every instance, and when the <span class="hl-red">solution set is not a single point</span>, a solver returns one solution and discards the alternatives that a downstream criterion (welfare, cost, robustness) might prefer.</p>
+  <p>We treat the problem as <b>learning a distribution over solutions</b>. A conditional flow-matching model<cite data-key="lipman2022flow,liu2022flow,albergo2022building"></cite> is trained once, on solutions computed offline. For a new instance it <span class="hl">samples many candidate solutions in milliseconds</span>, and a criterion selects among them after the fact. We prove that the learned distribution, the feasibility of the samples, and their VI gap are all controlled by the flow-matching error, and give finite-sample rates.</p>
   <div class="three">
     <div><h3>Distributional</h3><p>Covers non-singleton solution sets and equilibrium problems that have no underlying objective, such as general-sum games.</p></div>
     <div><h3>Amortized</h3><p>Solving cost is paid once, offline. A new instance needs only a forward pass of the flow, optionally followed by a cheap repair.</p></div>
@@ -211,14 +120,14 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
   <p>Three benchmarks probe three different aspects: diversity of a non-singleton solution set, error scaling against the theory, and equilibrium sampling and selection at scale.</p>
 
   <h3>Traffic equilibria: recovering a non-singleton solution set</h3>
-  <p>A Braess network with a duplicated shortcut has a provably non-unique Wardrop equilibrium: the split of traffic between the two identical shortcuts is free, so the equilibria form a segment. The demand is the instance parameter.</p>
+  <p>A Braess network<cite data-key="braess1968paradoxon"></cite> with a duplicated shortcut has a provably non-unique Wardrop equilibrium<cite data-key="wardrop1952some"></cite>: the split of traffic between the two identical shortcuts is free, so the equilibria form a segment. The demand is the instance parameter.</p>
   <figure class="narrow">
     <img src="figures/braess_diversity.svg" alt="Diversity ratio against Wasserstein-1 distance to the target, for our 80-step and 1-step flows, MISO variants, and L2WS.">
-    <p class="caption"><b>The flow keeps the spread of the equilibrium set.</b> Diversity ratio (1.0 is correct) against the \(W_1\) distance to the true equilibrium distribution, five-seed means with 95% CIs. Our 80-step flow and its one-step distilled version sit near the target. A deterministic warm-start predictor (L2WS) <span class="hl-red">collapses to a single point</span>, and a mixture of point predictors (MISO, mix) over-disperses.</p>
+    <p class="caption"><b>The flow keeps the spread of the equilibrium set.</b> Diversity ratio (1.0 is correct) against the \(W_1\) distance to the true equilibrium distribution, five-seed means with 95% CIs. Our 80-step flow and its one-step distilled version sit near the target. A deterministic warm-start predictor (L2WS<cite data-key="sambharya2024learning"></cite>) <span class="hl-red">collapses to a single point</span>, and a mixture of point predictors (MISO<cite data-key="sharony2024learning"></cite>, mix) over-disperses.</p>
   </figure>
 
   <h3>AC optimal power flow: a stress test of the theory</h3>
-  <p>ACOPF on the IEEE 30-, 57-, and 118-bus systems has a nonconvex feasible set, outside the assumptions of the theory. On the 118-bus system, constraint violation still scales <span class="hl">nearly linearly with the square-root CFM loss</span>, the slope the feasibility theorem predicts.</p>
+  <p>ACOPF on the IEEE 30-, 57-, and 118-bus systems<cite data-key="joswigjones2021opflearn"></cite> has a nonconvex feasible set, outside the assumptions of the theory. On the 118-bus system, constraint violation still scales <span class="hl">nearly linearly with the square-root CFM loss</span>, the slope the feasibility theorem predicts.</p>
   <div>
     <figure class="narrow">
       <img src="figures/acopf_scaling_118.svg" alt="Normalized constraint violation against the square-root CFM loss on the IEEE 118-bus system, log-log, one point per seed and checkpoint.">
@@ -231,7 +140,7 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
   </div>
 
   <h3>Electricity-market bidding: equilibria at scale</h3>
-  <p>A bidding game built from the public data of the Texas real-time market (ERCOT). Each five-minute market clearing is one instance; strategic sellers choose a price markup and a capacity withholding. With three sellers, an instance has \(1.1\times10^7\) (\(n=225\) strategies each) or \(10^9\) (\(n=1000\)) pure profiles, and payoffs are available <span class="hl-red">only through a market-clearing simulator</span>. Every method is charged for each clearing it requests. The game has many equilibria of different quality, so we also ask which one a method returns: the regulator prefers the equilibrium with the least <em>consumer-surplus loss</em> (CSL).</p>
+  <p>A bidding game built from the public data of the Texas real-time market (ERCOT)<cite data-key="ercot2026sced"></cite>. Each five-minute market clearing is one instance; strategic sellers choose a price markup and a capacity withholding. With three sellers, an instance has \(1.1\times10^7\) (\(n=225\) strategies each) or \(10^9\) (\(n=1000\)) pure profiles, and payoffs are available <span class="hl-red">only through a market-clearing simulator</span>. Every method is charged for each clearing it requests. The game has many equilibria of different quality, so we also ask which one a method returns: the regulator prefers the equilibrium with the least <em>consumer-surplus loss</em> (CSL)<cite data-key="borenstein2002measuring"></cite>.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Three sellers, 64 candidates</th><th class="num">Clearings</th><th class="num">Equilibria found</th><th class="num">Regulator's optimum</th></tr></thead>
     <tbody>
@@ -239,9 +148,9 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
       <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(2.6\times10^5\)</td><td class="num"><b>24.1</b></td><td class="num">70%</td></tr>
       <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.2\times10^5\)</td><td class="num">12.4</td><td class="num"><b>81%</b></td></tr>
       <tr><td>Best-response dynamics</td><td class="num">\(2.7\times10^5\)</td><td class="num">16.5</td><td class="num">73%</td></tr>
-      <tr><td>ADIDAS</td><td class="num">\(5.6\times10^5\)</td><td class="num">16.7</td><td class="num">69%</td></tr>
-      <tr><td>Mirror-prox / extragradient</td><td class="num">\(4.7\text{&ndash;}4.9\times10^5\)</td><td class="num">20.6</td><td class="num">58&ndash;60%</td></tr>
-      <tr><td>Complete Nash solvers (Gambit, spatial B&amp;B, Gurobi)</td><td class="num">\(1.1\times10^7\)</td><td class="num">at most 3 of 5 solved in 1 h</td><td class="num">&le; 20%</td></tr>
+      <tr><td>ADIDAS<cite data-key="gemp2022sample"></cite></td><td class="num">\(5.6\times10^5\)</td><td class="num">16.7</td><td class="num">69%</td></tr>
+      <tr><td>Mirror-prox<cite data-key="juditsky2011solving"></cite> / extragradient<cite data-key="korpelevich1976extragradient"></cite></td><td class="num">\(4.7\text{&ndash;}4.9\times10^5\)</td><td class="num">20.6</td><td class="num">58&ndash;60%</td></tr>
+      <tr><td>Complete Nash solvers (Gambit<cite data-key="mckelvey2016gambit"></cite>, spatial B&amp;B<cite data-key="cerny2025spatial"></cite>, Gurobi)</td><td class="num">\(1.1\times10^7\)</td><td class="num">at most 3 of 5 solved in 1 h</td><td class="num">&le; 20%</td></tr>
       <tr class="group"><td colspan="4">\(n = 1000\) strategies per seller (\(10^9\) profiles)</td></tr>
       <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(1.7\times10^6\)</td><td class="num">18.9</td><td class="num">49%</td></tr>
       <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.7\times10^6\)</td><td class="num">14.0</td><td class="num"><b>70%</b></td></tr>
@@ -256,7 +165,7 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
     <img src="figures/ercot_frontier.svg" alt="Four panels: equilibria found and share of intervals attaining the regulator's optimum, against clearings per interval, at n=225 and n=1000, for every method and budget.">
     <p class="caption"><b>Cost against quality, every method and budget.</b> Up and to the left is better. Complete solvers need the full payoff tensor (dashed line), over 40&times; the clearings of our sampler, and <span class="hl-red">still mostly fail within an hour</span>. Our uniform-target model finds the most equilibria at \(n=225\), and the model trained toward low CSL finds the regulator's preferred equilibrium most often at both sizes.</p>
   </figure>
-  <div class="note-box"><p><b>Where exact solvers win.</b> With two sellers, the payoff matrices are small enough to write down, and Lemke&ndash;Howson is at least as fast and finds more equilibria. Amortized sampling pays off when the game is too large to tabulate and is available only through a simulator.</p></div>
+  <div class="note-box"><p><b>Where exact solvers win.</b> With two sellers, the payoff matrices are small enough to write down, and Lemke&ndash;Howson<cite data-key="lemke1964equilibrium"></cite> is at least as fast and finds more equilibria. Amortized sampling pays off when the game is too large to tabulate and is available only through a simulator.</p></div>
 </section>
 
 <section>
@@ -281,6 +190,29 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
   </ul>
 </section>
 
+<section id="references">
+  <h2>References</h2>
+  <ol class="refs">
+    <li data-key="facchinei2003finite">F. Facchinei and J.-S. Pang. Finite-Dimensional Variational Inequalities and Complementarity Problems. <i>Springer</i>, 2003.</li>
+    <li data-key="lipman2022flow">Y. Lipman et al. Flow Matching for Generative Modeling. <i>ICLR</i>, 2023.</li>
+    <li data-key="liu2022flow">X. Liu, C. Gong, and Q. Liu. Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow. <i>ICLR</i>, 2023.</li>
+    <li data-key="albergo2022building">M. S. Albergo and E. Vanden-Eijnden. Building Normalizing Flows with Stochastic Interpolants. <i>ICLR</i>, 2023.</li>
+    <li data-key="braess1968paradoxon">D. Braess. \"Uber ein Paradoxon aus der Verkehrsplanung. <i>Unternehmensforschung</i>, 12(1):258–268, 1968.</li>
+    <li data-key="wardrop1952some">J. G. Wardrop. Some theoretical aspects of road traffic research. <i>Proceedings of the Institution of Civil Engineers</i>, 1(3):325–362, 1952.</li>
+    <li data-key="sambharya2024learning">R. Sambharya, G. Hall, B. Amos, and B. Stellato. Learning to Warm-Start Fixed-Point Optimization Algorithms. <i>Journal of Machine Learning Research</i>, 25(166):1–46, 2024.</li>
+    <li data-key="sharony2024learning">E. Sharony et al. Learning Multiple Initial Solutions to Optimization Problems. <i>arXiv preprint arXiv:2411.02158</i>, 2024.</li>
+    <li data-key="joswigjones2021opflearn">T. Joswig-Jones, K. Baker, and A. S. Zamzam. OPF-Learn: An Open-Source Framework for Creating Representative AC Optimal Power Flow Datasets. <i>2022 IEEE Power &amp; Energy Society Innovative Smart Grid Technologies Conference (ISGT)</i>:1–5, 2022.</li>
+    <li data-key="ercot2026sced">ERCOT. 60-Day SCED Disclosure Reports (NP3-965-ER, report type 13052), Electric Reliability Council of Texas. 2026.</li>
+    <li data-key="borenstein2002measuring">S. Borenstein, J. B. Bushnell, and F. A. Wolak. Measuring market inefficiencies in California's restructured wholesale electricity market. <i>American Economic Review</i>, 92(5):1376–1405, 2002.</li>
+    <li data-key="gemp2022sample">I. Gemp et al. Sample-based Approximation of Nash in Large Many-Player Games via Gradient Descent. <i>Proceedings of the 21st International Conference on Autonomous Agents and Multiagent Systems (AAMAS)</i>:507–515, 2022.</li>
+    <li data-key="juditsky2011solving">A. Juditsky, A. Nemirovski, and C. Tauvel. Solving variational inequalities with stochastic mirror-prox algorithm. <i>Stochastic Systems</i>, 1(1):17–58, 2011.</li>
+    <li data-key="korpelevich1976extragradient">G. M. Korpelevich. The extragradient method for finding saddle points and other problems. <i>Matekon</i>, 12:747–756, 1976.</li>
+    <li data-key="mckelvey2016gambit">R. D. McKelvey, A. M. McLennan, and T. L. Turocy. Gambit: Software Tools for Game Theory, Version 16. <i>http://www.gambit-project.org</i>, 2016.</li>
+    <li data-key="cerny2025spatial">Spatial Branch-and-Bound for Computing Multiplayer Nash Equilibrium. <i>Proceedings of the AAAI Conference on Artificial Intelligence</i>, 2026.</li>
+    <li data-key="lemke1964equilibrium">C. E. Lemke and J. J. T. Howson. Equilibrium points of bimatrix games. <i>Journal of the Society for Industrial and Applied Mathematics</i>, 12(2):413–423, 1964.</li>
+  </ol>
+</section>
+
 <section id="bibtex">
   <h2>BibTeX</h2>
 <pre><code>@misc{mou2026solving,
@@ -295,6 +227,7 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
 <footer class="container">
   Set in Latin Modern (GUST Font License). Layout after the Nerfies project page.
 </footer>
+<script src="/project-page/page.js"></script>
 <script>
 (() => {
   // ---- the toy PVI of the teaser: S(w) is a segment of [0,1]^2 that rotates and shifts with w

@@ -13,83 +13,10 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
         onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<link rel="stylesheet" href="/project-page/page.css">
 <style>
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
-@font-face { font-family: "Latin Modern Mono"; src: url("fonts/lmmono10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-
-:root { --fg: #1a1a1a; --muted: #4a4a4a; --soft: #6b6b6b; --line: #dcdcdc; --code: #f6f6f4; --dark: #1F4E79; --red: #C0392B; }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: #ffffff; color: var(--fg);
-  font-family: "Latin Modern Roman", "CMU Serif", "Computer Modern Serif", Georgia, serif;
-  font-size: 20px; line-height: 1.55; }
-a { color: var(--dark); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.container { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
-.wide { max-width: 1400px; }
-
-/* title block */
-.title-block { text-align: center; padding: 64px 20px 18px; }
-h1.title { font-size: 46px; font-weight: 700; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.005em; }
-.subtitle { font-size: 26px; margin: 0 0 22px; color: var(--muted); }
-.authors { font-size: 21px; margin: 0; }
-.affil { font-size: 18px; color: var(--soft); margin: 2px 0 22px; }
-.title-block p { text-align: center; }
-.hl { color: var(--dark); font-weight: 700; }
-.hl-red { color: var(--red); font-weight: 700; }
-.note-box { border-left: 4px solid var(--dark); background: #f3f7fb; padding: 12px 16px; margin: 14px 0 16px; border-radius: 0 6px 6px 0; }
-.note-box p { margin: 0; }
-.links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
-.links a, .links span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 999px;
-  background: #363636; color: #fff; font-size: 18px; line-height: 1.2; text-decoration: none; }
-.links a:hover { background: #111; }
-.links span.soon { background: #b5b5b5; cursor: default; }
-.links i { font-size: 17px; }
-
-/* teaser */
-.teaser { margin: 34px auto 6px; }
-.teaser img { width: 100%; display: block; }
-.caption { font-size: 17.5px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; text-align: justify; hyphens: auto; }
-
-/* sections */
-section { padding: 26px 0 8px; }
-h2 { font-size: 30px; font-weight: 700; margin: 0 0 14px; text-align: center; }
-h3 { font-size: 22px; font-weight: 700; margin: 26px 0 8px; }
-p { margin: 0 0 14px; text-align: justify; hyphens: auto; }
-figure { margin: 22px 0 18px; }
-figure img { width: 100%; display: block; margin: 0 auto; }
-figure.narrow img { max-width: 900px; }
-.katex { font-size: 1.05em; }
-
-table { border-collapse: collapse; width: 100%; font-size: 18px; margin: 8px 0 16px; }
-th, td { text-align: left; padding: 7px 10px; vertical-align: top; }
-thead th { border-top: 1.5px solid var(--fg); border-bottom: 1px solid var(--fg); font-weight: 700; }
-tbody tr:last-child td { border-bottom: 1.5px solid var(--fg); }
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-
-code, pre { font-family: "Latin Modern Mono", "CMU Typewriter Text", Menlo, Consolas, monospace; }
-code { font-size: 0.95em; }
-pre { background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font-size: 16.5px; line-height: 1.45; margin: 10px 0 16px; }
-ul { margin: 0 0 14px; padding-left: 26px; }
-li { margin: 5px 0; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
-.two h3 { margin-top: 4px; }
-.two p { text-align: left; hyphens: manual; }
-footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px 44px; font-size: 16px; color: var(--soft); text-align: center; }
-
-
-.takeaways { border: 1.5px solid var(--dark); border-radius: 10px; padding: 18px 22px 8px; margin: 22px 0 10px; background: #f6f9fc; }
-.takeaways h3 { margin: 0 0 8px; color: var(--dark); }
-.cite { white-space: nowrap; }
-.refs { font-size: 17px; line-height: 1.5; color: var(--muted); padding-left: 30px; }
-.refs li { margin: 0 0 6px; }
-.refs li:target { background: #f3f7fb; }
-.takeaways ol { margin: 0 0 10px; padding-left: 24px; }
-.takeaways li { margin: 7px 0; }
-.limits li { margin: 7px 0; }
+:root { --dark: #1F4E79; --red: #C0392B; }
+th, td { padding: 7px 10px; }
 /* interactive demo */
 .demo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: start; margin: 12px 0 8px; }
 .demo svg { width: 100%; height: auto; display: block; }
@@ -103,16 +30,6 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
 .readout .bad { color: var(--red); font-weight: 700; }
 .readout .good { color: var(--dark); font-weight: 700; }
 @media (max-width: 720px) { .demo { grid-template-columns: 1fr; } }
-@media (max-width: 720px) {
-  body { font-size: 18px; }
-  h1.title { font-size: 34px; }
-  .subtitle { font-size: 21px; }
-  h2 { font-size: 25px; }
-  .two { grid-template-columns: 1fr; gap: 6px; }
-  p, .caption { text-align: left; }
-  .links a, .links span { font-size: 16px; padding: 6px 14px; }
-  pre { font-size: 14.5px; }
-}
 </style>
 </head>
 <body>
@@ -140,11 +57,11 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
 
 <section>
   <h2>Overview</h2>
-  <p>Requests from data centers and other large loads now arrive faster than grid operators can study them one at a time, so operators such as ERCOT are moving to <span class="hl">batch studies</span> <span class="cite">[<a href="#ref-ercot">1</a>, <a href="#ref-pgrr">2</a>]</span>, much as generator interconnection moved to cluster studies <span class="cite">[<a href="#ref-ferc">3</a>]</span>. Many requests are studied together, and the capacity the network can host is split among them. How it is split shapes what applicants ask for: an applicant that expects to be cut back may <span class="hl-red">inflate its request</span> <span class="cite">[<a href="#ref-cachon">4</a>]</span>, while one that <span class="hl">pays for every requested megawatt</span> has a reason not to.</p>
+  <p>Requests from data centers and other large loads now arrive faster than grid operators can study them one at a time, so operators such as ERCOT are moving to <span class="hl">batch studies</span><cite data-key="ercot,pgrr"></cite>, much as generator interconnection moved to cluster studies<cite data-key="ferc"></cite>. Many requests are studied together, and the capacity the network can host is split among them. How it is split shapes what applicants ask for: an applicant that expects to be cut back may <span class="hl-red">inflate its request</span><cite data-key="cachon"></cite>, while one that <span class="hl">pays for every requested megawatt</span> has a reason not to.</p>
   <p><b>interconnection-gym</b> turns this into a multi-agent game on real network data. The equilibria of the allocation rules are <span class="hl">known in closed form</span>, so operators can compare rules before adopting them, and any model of applicant behavior can be checked against ground truth.</p>
   <div class="two">
     <div><h3>For operators</h3><p>Compare allocation rules and fees on your own network: who gets served, how much capacity goes unused, and how much applicants inflate their requests at equilibrium.</p></div>
-    <div><h3>For researchers</h3><p>Games with proven equilibria on network-derived scenarios, for studying allocation rules as mechanisms. Standard multi-agent interfaces (PettingZoo <span class="cite">[<a href="#ref-pz">5</a>]</span>, Gymnasium <span class="cite">[<a href="#ref-gym">6</a>]</span>) let any model of applicant behavior plug in, and tasks are scored by exploitability.</p></div>
+    <div><h3>For researchers</h3><p>Games with proven equilibria on network-derived scenarios, for studying allocation rules as mechanisms. Standard multi-agent interfaces (PettingZoo<cite data-key="pz"></cite>, Gymnasium<cite data-key="gym"></cite>) let any model of applicant behavior plug in, and tasks are scored by exploitability.</p></div>
   </div>
 </section>
 
@@ -153,7 +70,7 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
   <div class="note-box"><p><span class="hl">Locations are fixed in the default game.</span> Applicant \(i\) sits at a given bus and chooses <em>only</em> how many megawatts to request. Letting applicants also choose where to connect is a separate game, the <span class="hl">location game</span> (<code>LocationGame</code>); generators, batteries, and non-firm service add a second decision at the same fixed bus.</p></div>
   <p>Applicant \(i\) requests \(r_i\) MW at its bus. The network enters only through its <em>batch region</em>: the served loads that every studied hour can host after the existing generators are redispatched. The region is exported exactly from a DC power-flow scenario,</p>
   $$\tilde{\mathcal H} = \{\, s \ge 0 : A s \le b \,\}, \qquad s = U(r) \in \tilde{\mathcal H}, \quad s \le r .$$
-  <p>The operator's rule \(U\) splits the region among the requests. The default <span class="hl">uniform rule</span> <span class="cite">[<a href="#ref-sprumont">7</a>]</span> raises every served load together, and stops each one at its request or when a limit it loads binds (water-filling, which reaches the max-min fair point <span class="cite">[<a href="#ref-megiddo">8</a>]</span>). A minimum allocation \(\beta\) drops applicants served less than \(\beta r_i\). Each applicant earns the value of what it is served, minus a commitment on what it requested,</p>
+  <p>The operator's rule \(U\) splits the region among the requests. The default <span class="hl">uniform rule</span><cite data-key="sprumont"></cite> raises every served load together, and stops each one at its request or when a limit it loads binds (water-filling, which reaches the max-min fair point<cite data-key="megiddo"></cite>). A minimum allocation \(\beta\) drops applicants served less than \(\beta r_i\). Each applicant earns the value of what it is served, minus a commitment on what it requested,</p>
   $$u_i(r) = V\, s_i - \kappa\, r_i .$$
   <p>The package also models the proportional and utilitarian rules, flat fees and security deposits, location choice, on-site generation and storage, and firm and non-firm service.</p>
 </section>
@@ -190,16 +107,16 @@ footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px
       <tr><td>Uniform rule, per-MW commitment (fixed buses)</td><td>the max-min fair point \(w\), <span class="hl">unique and served in full</span>, for any \(\beta\)</td><td><code>predicted_equilibrium</code></td></tr>
       <tr><td>Best-response dynamics</td><td>reach \(w\) within \(2n\) rounds (no minimum allocation)</td><td><code>best_response_dynamics</code></td></tr>
       <tr><td>Flat fee</td><td>every profile in \([w, w/\beta]\), all serving \(w\)</td><td><code>predicted_equilibrium</code></td></tr>
-      <tr><td>Proportional rule, one limit</td><td>requests <span class="hl-red">inflated</span> <span class="cite">[<a href="#ref-cachon">4</a>]</span> by \(\rho = \min\{\max\{(1-1/n)V/\kappa, 1\}, 1/\beta\}\)</td><td><code>proportional_inflation</code></td></tr>
-      <tr><td>Efficiency</td><td>price of anarchy <span class="cite">[<a href="#ref-kp">9</a>, <a href="#ref-jt">10</a>]</span> at most \((1+nR)^2/(4nR)\), with \(R\) the spread of hosting capacities</td><td><code>poa_bound</code></td></tr>
-      <tr><td>Location choice (buses chosen)</td><td>a strong pure equilibrium; every improving move raises the sorted shares <span class="cite">[<a href="#ref-harks">11</a>]</span></td><td><code>LocationGame</code></td></tr>
+      <tr><td>Proportional rule, one limit</td><td>requests <span class="hl-red">inflated</span><cite data-key="cachon"></cite> by \(\rho = \min\{\max\{(1-1/n)V/\kappa, 1\}, 1/\beta\}\)</td><td><code>proportional_inflation</code></td></tr>
+      <tr><td>Efficiency</td><td>price of anarchy<cite data-key="kp,jt"></cite> at most \((1+nR)^2/(4nR)\), with \(R\) the spread of hosting capacities</td><td><code>poa_bound</code></td></tr>
+      <tr><td>Location choice (buses chosen)</td><td>a strong pure equilibrium; every improving move raises the sorted shares<cite data-key="harks"></cite></td><td><code>LocationGame</code></td></tr>
       <tr><td>On-site generation</td><td>three regimes under the gross rule (no build, all at the cap, none); unique under crediting</td><td><code>GenerationGame</code></td></tr>
       <tr><td>Firm and non-firm service</td><td>an equilibrium on any network under the two-tier rule, served in full</td><td><code>NonFirmGame</code></td></tr>
     </tbody>
   </table></div>
   <figure>
     <img src="figures/poa.svg" alt="Price of anarchy of 60 batches of the synthetic Texas grid against the spread of hosting capacities, with the bounds for two, three, and five applicants.">
-    <p class="caption"><b>How much does fairness cost?</b> <span class="cite">[<a href="#ref-bft">12</a>]</span> The price of anarchy of the uniform rule's equilibrium, for 60 random batches of two, three, and five applicants on the 2,000-bus synthetic Texas grid, against the spread \(R\) of their single-bus hosting capacities. <span class="hl">No batch exceeds the bound</span> \((1+nR)^2/(4nR)\), pairs come within 0.4% of it, and every batch stays below \(R\): the loss is set by how unequal the sites are.</p>
+    <p class="caption"><b>How much does fairness cost?</b><cite data-key="bft"></cite> The price of anarchy of the uniform rule's equilibrium, for 60 random batches of two, three, and five applicants on the 2,000-bus synthetic Texas grid, against the spread \(R\) of their single-bus hosting capacities. <span class="hl">No batch exceeds the bound</span> \((1+nR)^2/(4nR)\), pairs come within 0.4% of it, and every batch stays below \(R\): the loss is set by how unequal the sites are.</p>
   </figure>
 </section>
 
@@ -266,7 +183,7 @@ run("uniform-ieee14", "independent_pg", seed=0)      # exploitability, distance 
   </figure>
   <figure>
     <img src="figures/operator.svg" alt="Heat maps of the operator's objective over the minimum allocation and the commitment for the uniform and proportional rules, and a learning curve of an operator searching over its choices.">
-    <p class="caption"><b>The operator's landscape.</b> Efficiency minus half the wasted requests, averaged over twelve batches of the synthetic Texas grid with values between 1 and 2 per MW, at the applicants' equilibria. (a) The uniform rule earns the same for every positive commitment (honest requests, efficiency \(1/\mathrm{PoA}\)); a flat fee wastes, and a commitment above the values drives applicants out. (b) The proportional rule <span class="hl">does better when the commitment is close to the value</span>: its inflation factor \(\rho = (1-1/n)V/\kappa\) falls to one, so requests become honest while the rule serves more. (c) A simple search over designs (cross-entropy method) finds that corner. Adding a fairness term (Jain's index <span class="cite">[<a href="#ref-jain">13</a>]</span>) changes the choice only when fairness means <em>equal megawatts</em> and counts at least 2.4 times as much as efficiency; when fairness means equal shares of each site's hosting capacity, the proportional rule is also the fairer one.</p>
+    <p class="caption"><b>The operator's landscape.</b> Efficiency minus half the wasted requests, averaged over twelve batches of the synthetic Texas grid with values between 1 and 2 per MW, at the applicants' equilibria. (a) The uniform rule earns the same for every positive commitment (honest requests, efficiency \(1/\mathrm{PoA}\)); a flat fee wastes, and a commitment above the values drives applicants out. (b) The proportional rule <span class="hl">does better when the commitment is close to the value</span>: its inflation factor \(\rho = (1-1/n)V/\kappa\) falls to one, so requests become honest while the rule serves more. (c) A simple search over designs (cross-entropy method) finds that corner. Adding a fairness term (Jain's index<cite data-key="jain"></cite>) changes the choice only when fairness means <em>equal megawatts</em> and counts at least 2.4 times as much as efficiency; when fairness means equal shares of each site's hosting capacity, the proportional rule is also the fairer one.</p>
   </figure>
   <p>On-site generators, batteries, and curtailment can also be dispatched hour by hour over the network's real days (<code>DeviceRegion</code>), and energy can be charged at locational prices (<code>EnergyCharge</code>). With them the package reproduces the accompanying study&rsquo;s experiments, except those run on its full production evaluator.</p>
   <figure>
@@ -292,8 +209,8 @@ run("uniform-ieee14", "independent_pg", seed=0)      # exploitability, distance 
 <section>
   <h2>Data</h2>
   <ul>
-    <li><b>ACTIVSg2000</b>, the synthetic 2,000-bus Texas grid, over five representative days. The package ships exact batch regions of 150 bus pairs, 35 batches of two or three buses, and 8 location multisets, plus reference results for batches of five buses and for a location game over six buses. The data is adapted from a CC BY 3.0 work; please cite Birchfield et al. <span class="cite">[<a href="#ref-birch">14</a>]</span>.</li>
-    <li><b>IEEE 14-bus</b>, built on your machine on first use, from the public MATPOWER case file <span class="cite">[<a href="#ref-matpower">15</a>]</span> and the package's own limits and load profile. Any set of buses is exported in seconds. The case file itself is not redistributed.</li>
+    <li><b>ACTIVSg2000</b>, the synthetic 2,000-bus Texas grid, over five representative days. The package ships exact batch regions of 150 bus pairs, 35 batches of two or three buses, and 8 location multisets, plus reference results for batches of five buses and for a location game over six buses. The data is adapted from a CC BY 3.0 work; please cite Birchfield et al.<cite data-key="birch"></cite>.</li>
+    <li><b>IEEE 14-bus</b>, built on your machine on first use, from the public MATPOWER case file<cite data-key="matpower"></cite> and the package's own limits and load profile. Any set of buses is exported in seconds. The case file itself is not redistributed.</li>
     <li><b>Your network</b>: <code>icgym-export</code> builds the exact batch region of any buses from a DC power-flow scenario.</li>
   </ul>
 </section>
@@ -313,21 +230,21 @@ game.exploitability([1.5, 1.0, 2.0])           # applicant 0 gains 0.2 by return
 <section>
   <h2>References</h2>
   <ol class="refs">
-    <li id="ref-ercot">ERCOT, &ldquo;Trending Topics: ERCOT&rsquo;s New Batch Connection Process for Large Electricity Users,&rdquo; June 2026. <a href="https://www.ercot.com/files/docs/2026/06/18/Trending-Topics-ERCOT-s-New-Batch-Connection-Process-for-Large-Electricity-Users-v2.pdf">[PDF]</a></li>
-    <li id="ref-pgrr">ERCOT, &ldquo;ERCOT Comments on NPRR1325 and PGRR145,&rdquo; Board of Directors meeting, item 15.1.4.3, June 2026. <a href="https://www.ercot.com/files/docs/2026/05/24/15.1.4.3-ERCOT-Comments-on-NPRR1325-and-PGRR145.pdf">[PDF]</a></li>
-    <li id="ref-ferc">FERC, &ldquo;Improvements to Generator Interconnection Procedures and Agreements,&rdquo; Order No. 2023, 184 FERC &para; 61,054, July 2023. <a href="https://www.ferc.gov/explainer-interconnection-final-rule">[link]</a></li>
-    <li id="ref-cachon">G. P. Cachon and M. A. Lariviere, &ldquo;An equilibrium analysis of linear, proportional and uniform allocation of scarce capacity,&rdquo; <i>IIE Transactions</i>, 31(9):835&ndash;849, 1999. <a href="https://doi.org/10.1080/07408179908969885">[DOI]</a></li>
-    <li id="ref-pz">J. K. Terry et al., &ldquo;PettingZoo: Gym for multi-agent reinforcement learning,&rdquo; <i>NeurIPS</i>, 2021. <a href="https://arxiv.org/abs/2009.14471">[arXiv]</a></li>
-    <li id="ref-gym">M. Towers et al., &ldquo;Gymnasium: A standard interface for reinforcement learning environments,&rdquo; 2024. <a href="https://arxiv.org/abs/2407.17032">[arXiv]</a></li>
-    <li id="ref-sprumont">Y. Sprumont, &ldquo;The division problem with single-peaked preferences: A characterization of the uniform allocation rule,&rdquo; <i>Econometrica</i>, 59(2):509&ndash;519, 1991. <a href="https://doi.org/10.2307/2938268">[DOI]</a></li>
-    <li id="ref-megiddo">N. Megiddo, &ldquo;Optimal flows in networks with multiple sources and sinks,&rdquo; <i>Mathematical Programming</i>, 7:97&ndash;107, 1974. <a href="https://doi.org/10.1007/BF01585506">[DOI]</a></li>
-    <li id="ref-kp">E. Koutsoupias and C. Papadimitriou, &ldquo;Worst-case equilibria,&rdquo; <i>STACS</i>, LNCS 1563, pp. 404&ndash;413, 1999. <a href="https://doi.org/10.1007/3-540-49116-3_38">[DOI]</a></li>
-    <li id="ref-jt">R. Johari and J. N. Tsitsiklis, &ldquo;Efficiency loss in a network resource allocation game,&rdquo; <i>Mathematics of Operations Research</i>, 29(3):407&ndash;435, 2004. <a href="https://doi.org/10.1287/moor.1040.0091">[DOI]</a></li>
-    <li id="ref-harks">T. Harks, M. Hoefer, K. Schewior, and A. Skopalik, &ldquo;Routing games with progressive filling,&rdquo; <i>IEEE/ACM Transactions on Networking</i>, 24(4):2553&ndash;2562, 2016. <a href="https://doi.org/10.1109/TNET.2015.2468571">[DOI]</a></li>
-    <li id="ref-bft">D. Bertsimas, V. F. Farias, and N. Trichakis, &ldquo;The price of fairness,&rdquo; <i>Operations Research</i>, 59(1):17&ndash;31, 2011. <a href="https://doi.org/10.1287/opre.1100.0865">[DOI]</a></li>
-    <li id="ref-jain">R. Jain, D.-M. Chiu, and W. R. Hawe, &ldquo;A quantitative measure of fairness and discrimination for resource allocation in shared computer systems,&rdquo; DEC Research Report TR-301, 1984. <a href="https://arxiv.org/abs/cs/9809099">[arXiv]</a></li>
-    <li id="ref-birch">A. B. Birchfield, T. Xu, K. M. Gegner, K. S. Shetye, and T. J. Overbye, &ldquo;Grid structural characteristics as validation criteria for synthetic networks,&rdquo; <i>IEEE Transactions on Power Systems</i>, 32(4):3258&ndash;3265, 2017. <a href="https://doi.org/10.1109/TPWRS.2016.2616385">[DOI]</a></li>
-    <li id="ref-matpower">R. D. Zimmerman, C. E. Murillo-S&aacute;nchez, and R. J. Thomas, &ldquo;MATPOWER: Steady-state operations, planning, and analysis tools for power systems research and education,&rdquo; <i>IEEE Transactions on Power Systems</i>, 26(1):12&ndash;19, 2011. <a href="https://doi.org/10.1109/TPWRS.2010.2051168">[DOI]</a></li>
+    <li data-key="ercot">ERCOT, &ldquo;Trending Topics: ERCOT&rsquo;s New Batch Connection Process for Large Electricity Users,&rdquo; June 2026. <a href="https://www.ercot.com/files/docs/2026/06/18/Trending-Topics-ERCOT-s-New-Batch-Connection-Process-for-Large-Electricity-Users-v2.pdf">[PDF]</a></li>
+    <li data-key="pgrr">ERCOT, &ldquo;ERCOT Comments on NPRR1325 and PGRR145,&rdquo; Board of Directors meeting, item 15.1.4.3, June 2026. <a href="https://www.ercot.com/files/docs/2026/05/24/15.1.4.3-ERCOT-Comments-on-NPRR1325-and-PGRR145.pdf">[PDF]</a></li>
+    <li data-key="ferc">FERC, &ldquo;Improvements to Generator Interconnection Procedures and Agreements,&rdquo; Order No. 2023, 184 FERC &para; 61,054, July 2023. <a href="https://www.ferc.gov/explainer-interconnection-final-rule">[link]</a></li>
+    <li data-key="cachon">G. P. Cachon and M. A. Lariviere, &ldquo;An equilibrium analysis of linear, proportional and uniform allocation of scarce capacity,&rdquo; <i>IIE Transactions</i>, 31(9):835&ndash;849, 1999. <a href="https://doi.org/10.1080/07408179908969885">[DOI]</a></li>
+    <li data-key="pz">J. K. Terry et al., &ldquo;PettingZoo: Gym for multi-agent reinforcement learning,&rdquo; <i>NeurIPS</i>, 2021. <a href="https://arxiv.org/abs/2009.14471">[arXiv]</a></li>
+    <li data-key="gym">M. Towers et al., &ldquo;Gymnasium: A standard interface for reinforcement learning environments,&rdquo; 2024. <a href="https://arxiv.org/abs/2407.17032">[arXiv]</a></li>
+    <li data-key="sprumont">Y. Sprumont, &ldquo;The division problem with single-peaked preferences: A characterization of the uniform allocation rule,&rdquo; <i>Econometrica</i>, 59(2):509&ndash;519, 1991. <a href="https://doi.org/10.2307/2938268">[DOI]</a></li>
+    <li data-key="megiddo">N. Megiddo, &ldquo;Optimal flows in networks with multiple sources and sinks,&rdquo; <i>Mathematical Programming</i>, 7:97&ndash;107, 1974. <a href="https://doi.org/10.1007/BF01585506">[DOI]</a></li>
+    <li data-key="kp">E. Koutsoupias and C. Papadimitriou, &ldquo;Worst-case equilibria,&rdquo; <i>STACS</i>, LNCS 1563, pp. 404&ndash;413, 1999. <a href="https://doi.org/10.1007/3-540-49116-3_38">[DOI]</a></li>
+    <li data-key="jt">R. Johari and J. N. Tsitsiklis, &ldquo;Efficiency loss in a network resource allocation game,&rdquo; <i>Mathematics of Operations Research</i>, 29(3):407&ndash;435, 2004. <a href="https://doi.org/10.1287/moor.1040.0091">[DOI]</a></li>
+    <li data-key="harks">T. Harks, M. Hoefer, K. Schewior, and A. Skopalik, &ldquo;Routing games with progressive filling,&rdquo; <i>IEEE/ACM Transactions on Networking</i>, 24(4):2553&ndash;2562, 2016. <a href="https://doi.org/10.1109/TNET.2015.2468571">[DOI]</a></li>
+    <li data-key="bft">D. Bertsimas, V. F. Farias, and N. Trichakis, &ldquo;The price of fairness,&rdquo; <i>Operations Research</i>, 59(1):17&ndash;31, 2011. <a href="https://doi.org/10.1287/opre.1100.0865">[DOI]</a></li>
+    <li data-key="jain">R. Jain, D.-M. Chiu, and W. R. Hawe, &ldquo;A quantitative measure of fairness and discrimination for resource allocation in shared computer systems,&rdquo; DEC Research Report TR-301, 1984. <a href="https://arxiv.org/abs/cs/9809099">[arXiv]</a></li>
+    <li data-key="birch">A. B. Birchfield, T. Xu, K. M. Gegner, K. S. Shetye, and T. J. Overbye, &ldquo;Grid structural characteristics as validation criteria for synthetic networks,&rdquo; <i>IEEE Transactions on Power Systems</i>, 32(4):3258&ndash;3265, 2017. <a href="https://doi.org/10.1109/TPWRS.2016.2616385">[DOI]</a></li>
+    <li data-key="matpower">R. D. Zimmerman, C. E. Murillo-S&aacute;nchez, and R. J. Thomas, &ldquo;MATPOWER: Steady-state operations, planning, and analysis tools for power systems research and education,&rdquo; <i>IEEE Transactions on Power Systems</i>, 26(1):12&ndash;19, 2011. <a href="https://doi.org/10.1109/TPWRS.2010.2051168">[DOI]</a></li>
   </ol>
 </section>
 
@@ -347,6 +264,7 @@ game.exploitability([1.5, 1.0, 2.0])           # applicant 0 gains 0.2 by return
 <footer class="container">
   Code under the MIT license; bundled data under the terms in the <a href="docs/data/">data notes</a>. Set in Latin Modern (GUST Font License). Layout after the Nerfies project page.
 </footer>
+<script src="/project-page/page.js"></script>
 <script>
 (() => {
   const A = [[0.990238, 0.139389], [0.0, 1.0], [0.253739, 0.967273], [0.398638, 0.917109], [0.292382, 0.956301]];
