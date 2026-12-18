@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow Matching for PVIs</title>
+<meta name="description" content="Solving parametric variational inequalities via flow matching: learn the distribution of solutions, sample candidates for a new instance, and select among them by a downstream criterion.">
+<meta property="og:title" content="Solving Parametric Variational Inequalities via Flow Matching">
+<meta property="og:description" content="Learn a distribution over the solutions of a family of VIs; sample and select for new instances, with guarantees on distribution, feasibility and stationarity.">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<style>
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Latin Modern Roman"; src: url("fonts/lmroman10-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Latin Modern Mono"; src: url("fonts/lmmono10-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+
+:root { --fg: #1a1a1a; --muted: #4a4a4a; --soft: #6b6b6b; --line: #dcdcdc; --code: #f6f6f4; --dark: #1F4E79; --red: #C0392B; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #ffffff; color: var(--fg);
+  font-family: "Latin Modern Roman", "CMU Serif", "Computer Modern Serif", Georgia, serif;
+  font-size: 20px; line-height: 1.55; }
+a { color: var(--dark); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+.wide { max-width: 1180px; }
+
+
+.title-block { text-align: center; padding: 56px 20px 18px; }
+h1.title { font-size: 44px; font-weight: 700; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.005em; }
+.subtitle { font-size: 24px; margin: 0 0 22px; color: var(--muted); }
+.authors { font-size: 21px; margin: 0; }
+.affil { font-size: 18px; color: var(--soft); margin: 2px 0 22px; }
+.links span.soon { background: #b5b5b5; cursor: default; }
+.title-block p { text-align: center; }
+.hl { color: var(--dark); font-weight: 700; }
+.hl-red { color: var(--red); font-weight: 700; }
+.note-box { border-left: 4px solid var(--dark); background: #f3f7fb; padding: 12px 16px; margin: 14px 0 16px; border-radius: 0 6px 6px 0; }
+.note-box p { margin: 0; }
+.links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.links a, .links span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 999px;
+  background: #363636; color: #fff; font-size: 18px; line-height: 1.2; text-decoration: none; }
+.links a:hover { background: #111; }
+.links i { font-size: 17px; }
+
+.teaser { margin: 30px auto 6px; }
+.teaser img { width: 100%; display: block; }
+.caption { font-size: 17.5px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; text-align: justify; hyphens: auto; }
+
+section { padding: 26px 0 8px; }
+h2 { font-size: 30px; font-weight: 700; margin: 0 0 14px; text-align: center; }
+h3 { font-size: 22px; font-weight: 700; margin: 26px 0 8px; }
+p { margin: 0 0 14px; text-align: justify; hyphens: auto; }
+figure { margin: 22px 0 18px; }
+figure img { width: 100%; display: block; margin: 0 auto; }
+figure.narrow img { max-width: 440px; }
+figure.narrow .caption { max-width: 640px; margin-left: auto; margin-right: auto; text-align: left; }
+.katex { font-size: 1.05em; }
+
+table { border-collapse: collapse; width: 100%; font-size: 18px; margin: 8px 0 16px; }
+th, td { text-align: left; padding: 6px 10px; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+thead th { border-top: 1.5px solid var(--fg); border-bottom: 1px solid var(--fg); font-weight: 700; }
+tbody tr:last-child td { border-bottom: 1.5px solid var(--fg); }
+tr.group td { font-style: italic; color: var(--muted); padding-top: 12px; }
+tr.ours td { background: #f3f7fb; }
+tr.ref td { color: var(--soft); font-style: italic; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+code, pre { font-family: "Latin Modern Mono", "CMU Typewriter Text", Menlo, Consolas, monospace; }
+code { font-size: 0.95em; }
+pre { background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font-size: 16.5px; line-height: 1.45; margin: 10px 0 16px; }
+ul { margin: 0 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.two h3 { margin-top: 4px; }
+.two p { text-align: left; hyphens: manual; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.three h3 { margin-top: 4px; font-size: 20px; }
+.three p { text-align: left; hyphens: manual; font-size: 18px; }
+footer { border-top: 1px solid var(--line); margin-top: 34px; padding: 22px 20px 44px; font-size: 16px; color: var(--soft); text-align: center; }
+
+.takeaways { border: 1.5px solid var(--dark); border-radius: 10px; padding: 18px 22px 8px; margin: 22px 0 10px; background: #f6f9fc; }
+.takeaways h3 { margin: 0 0 8px; color: var(--dark); }
+.takeaways ol { margin: 0 0 10px; padding-left: 24px; }
+.takeaways li { margin: 7px 0; }
+.cite { white-space: nowrap; }
+.refs { font-size: 17px; line-height: 1.5; color: var(--muted); padding-left: 30px; }
+.refs li { margin: 0 0 6px; }
+.refs li:target { background: #f3f7fb; }
+.limits li { margin: 7px 0; }
+
+/* interactive demo */
+.demo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; margin: 12px 0 8px; }
+.demo svg { width: 100%; height: auto; display: block; }
+.demo svg text { font-family: "Latin Modern Roman", Georgia, serif; fill: #4a4a4a; font-size: 13px; }
+.controls label { display: block; font-size: 18px; margin: 10px 0 2px; }
+.controls input[type=range] { width: 100%; accent-color: var(--dark); }
+.controls .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 2px; }
+.controls .seg button, .controls button.plain { font: inherit; font-size: 17px; border: 0; background: #fff; padding: 5px 14px; cursor: pointer; color: var(--fg); }
+.controls .seg button.on { background: var(--dark); color: #fff; }
+.controls button.plain { border: 1px solid var(--line); border-radius: 999px; margin-top: 12px; }
+.controls button.plain:hover { background: #f3f7fb; }
+.readout { margin-top: 14px; font-size: 17.5px; line-height: 1.5; }
+.readout .bad { color: var(--red); font-weight: 700; }
+.readout .good { color: var(--dark); font-weight: 700; }
+@media (max-width: 720px) { .demo { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  body { font-size: 18px; }
+  h1.title { font-size: 32px; }
+  .subtitle { font-size: 20px; }
+  h2 { font-size: 25px; }
+  .two, .three { grid-template-columns: 1fr; gap: 6px; }
+  p, .caption { text-align: left; }
+  .links a, .links span { font-size: 16px; padding: 6px 14px; }
+  pre { font-size: 14.5px; }
+  table { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+
+<header class="container title-block">
+  <h1 class="title">Solving Parametric Variational Inequalities<br>via Flow Matching</h1>
+  <p class="subtitle">Learn the distribution of solutions, then sample and select for new instances</p>
+  <p class="authors"><a href="/">Minghao Mou</a>, Zaiwei Chen, Junjie Qin</p>
+  <p class="affil">Purdue University</p>
+  <nav class="links" aria-label="Project links">
+    <span class="soon" title="Preprint coming soon"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Paper (soon)</span>
+    <span class="soon" title="Code will be released with the preprint"><i class="fa-brands fa-github" aria-hidden="true"></i>Code (soon)</span>
+    <a href="#bibtex"><i class="fa-solid fa-quote-right" aria-hidden="true"></i>BibTeX</a>
+  </nav>
+</header>
+
+<div class="container wide teaser">
+  <img src="figures/pipeline_toy.svg" alt="Four panels on a toy problem whose solution set is a segment that moves with the instance parameter: (a) solution labels of several training instances; (b) straight conditional paths from noise to labels used for training; (c) the flow for a new instance carrying fresh noise to candidates on its solution segment; (d) the candidates colored by a downstream criterion, with the best one starred.">
+  <p class="caption"><b>The pipeline on a toy problem</b> whose solution set \(\mathcal S(w)\) is a segment of the box \(\mathcal X\) that moves with the instance parameter \(w\). <b>(a)</b> Offline, a solver labels a set of training instances. <b>(b)</b> Conditional flow matching regresses a velocity field \(v_\theta(t, x_t; w)\) on straight paths from noise to the labels. <b>(c)</b> For a new \(w\), the learned flow carries fresh noise to \(M\) candidates near \(\mathcal S(w)\), with no solver call. <b>(d)</b> A downstream criterion picks among them. The flows in (c) are exact for this toy problem.</p>
+</div>
+
+<main class="container">
+
+<section>
+  <h2>Overview</h2>
+  <p>Variational inequalities (VIs) describe optimization, equilibrium, and multi-agent decision problems in one framework. In practice the VI depends on <span class="hl">exogenous parameters</span>, such as travel demand, grid load, or market conditions, and must be solved again for every new instance. Two things make this hard: classical solvers start from scratch on every instance, and when the <span class="hl-red">solution set is not a single point</span>, a solver returns one solution and discards the alternatives that a downstream criterion (welfare, cost, robustness) might prefer.</p>
+  <p>We treat the problem as <b>learning a distribution over solutions</b>. A conditional flow-matching model is trained once, on solutions computed offline. For a new instance it <span class="hl">samples many candidate solutions in milliseconds</span>, and a criterion selects among them after the fact. We prove that the learned distribution, the feasibility of the samples, and their VI gap are all controlled by the flow-matching error, and give finite-sample rates.</p>
+  <div class="three">
+    <div><h3>Distributional</h3><p>Covers non-singleton solution sets and equilibrium problems that have no underlying objective, such as general-sum games.</p></div>
+    <div><h3>Amortized</h3><p>Solving cost is paid once, offline. A new instance needs only a forward pass of the flow, optionally followed by a cheap repair.</p></div>
+    <div><h3>Selectable</h3><p>Many candidates per instance, so the choice of solution can follow a criterion, or the model can be trained toward the solutions a criterion prefers.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Problem and Method</h2>
+  <p>Given a feasible set \(\mathcal X_w\) and an operator \(F_w\), the VI of instance \(w\) asks for</p>
+  $$x^\star \in \mathcal X_w \quad\text{such that}\quad F_w(x^\star)^\top (y - x^\star) \ge 0 \quad \text{for all } y \in \mathcal X_w .$$
+  <p>Its solution set \(\mathcal S(w)\) may contain many points. Offline, a solver produces labels \(x_1 \sim p(\cdot \mid w)\) supported on \(\mathcal S(w)\) for training instances \(w_1, \dots, w_N\). We learn a velocity field \(v_\theta\) by conditional flow matching on the straight path \(x_t = (1-t)\,x_0 + t\,x_1\) from Gaussian noise \(x_0\):</p>
+  $$\min_\theta\; \mathbb E_{w,\,t,\,x_0,\,x_1}\big\|\, v_\theta(t, x_t; w) - (x_1 - x_0) \,\big\|^2 .$$
+  <p>For a new \(w\), integrating \(\dot x = v_\theta(t, x; w)\) from fresh noise gives one candidate per noise draw. In games, a candidate can be certified, and repaired by a few best-response sweeps if it is not an equilibrium.</p>
+</section>
+
+<section id="demo">
+  <h2>Try It</h2>
+  <p>The toy problem of the figure above. Its solutions for instance \(w\) form a segment of the unit square that rotates and shifts as \(w\) changes. Move \(w\) and watch the flow carry noise onto the new segment. The arrow sets a downstream criterion \(g(x) = c^\top x\) (think welfare); the star is the best of the \(M\) samples, and the diamond is the best solution overall.</p>
+  <div class="demo">
+    <svg id="demo-svg" viewBox="0 0 400 400" role="img" aria-labelledby="demo-t demo-d">
+      <title id="demo-t">Flow from noise to the solution segment of the chosen instance</title>
+      <desc id="demo-d">Gray dots: noise samples. Blue curves: flow trajectories. Blue dots: candidates. Shaded line: the solution set. Star: best candidate under the criterion. Diamond: best solution. Black square: the conditional mean, which a single-point regressor would predict.</desc>
+    </svg>
+    <div class="controls">
+      <label for="w">Instance \(w\) = <span id="w-v">1.25</span></label>
+      <input id="w" type="range" min="0" max="3.1" step="0.01" value="1.25">
+      <label for="m">Samples \(M\) = <span id="m-v">24</span></label>
+      <input id="m" type="range" min="1" max="64" step="1" value="24">
+      <label for="psi">Criterion direction = <span id="psi-v">37</span>&deg;</label>
+      <input id="psi" type="range" min="0" max="359" step="1" value="37">
+      <label>Show</label>
+      <div class="seg" role="group" aria-label="What to show">
+        <button type="button" data-show="flow" class="on">flow paths</button><button type="button" data-show="points">candidates only</button>
+      </div>
+      <div><button type="button" class="plain" id="resample"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Resample noise</button></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="caption">The trajectories are the <em>exact</em> marginal flow of the straight-path construction, i.e. what a perfectly trained model would learn, computed in your browser. A regressor that predicts a single point per instance learns the conditional mean (black square): here the midpoint of the segment, whatever the criterion. Sampling keeps the whole segment, so the selection can follow the criterion.</p>
+</section>
+
+<section>
+  <h2>Guarantees</h2>
+  <p>The analysis has one structure for three error measures. Each theorem bounds the error by the <span class="hl">flow-matching error</span> \(\mathcal L_{\rm FM}\): the distance between the learned and the true velocity fields. Unlike the training (CFM) loss, it is zero for a model that matches the true velocity field, and the CFM loss upper-bounds it, so the bounds are also computable from held-out data.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Quantity</th><th>Bound (average over \(w\))</th><th class="num">Rate, average</th><th class="num">Rate, every \(w\)</th></tr></thead>
+    <tbody>
+      <tr><td>Distribution: \(\mathbb W_2^2(p(\cdot\mid w), \hat p_\theta(\cdot\mid w))\)</td><td>\(\le \kappa^2\,\mathcal L_{\rm FM}\)</td><td class="num">\(N^{-1/2}\)</td><td class="num">\(N^{-1/(2(p+1))}\)</td></tr>
+      <tr><td>Feasibility: distance to \(\mathcal X_w\)</td><td>squared distance \(\le \kappa^2\,\mathcal L_{\rm FM}\)</td><td class="num">\(N^{-1/2}\) (squared)</td><td class="num">\(N^{-1/(2(p+2))}\)</td></tr>
+      <tr><td>Stationarity: VI gap</td><td>\(\le \rho\,\kappa\,\sqrt{\mathcal L_{\rm FM}}\)</td><td class="num">\(N^{-1/4}\)</td><td class="num">\(N^{-1/(2(p+2))}\)</td></tr>
+    </tbody>
+  </table></div>
+  <p>The rates hold for a realizable model class trained to its empirical minimum, with \(N\) training instances and \(p\) the dimension of the instance parameter \(w\). In general the finite-sample error is \(\varepsilon_{N,\delta} = \mathcal A_\Theta + \eta_{\mathcal D} + \widetilde O(N^{-1/2})\): approximation, optimization, and generalization error. Average guarantees do not depend on \(p\); guarantees for <em>every</em> instance at once pay a dimension-dependent exponent.</p>
+</section>
+
+<section>
+  <h2>Experiments</h2>
+  <p>Three benchmarks probe three different aspects: diversity of a non-singleton solution set, error scaling against the theory, and equilibrium sampling and selection at scale.</p>
+
+  <h3>Traffic equilibria: recovering a non-singleton solution set</h3>
+  <p>A Braess network with a duplicated shortcut has a provably non-unique Wardrop equilibrium: the split of traffic between the two identical shortcuts is free, so the equilibria form a segment. The demand is the instance parameter.</p>
+  <figure class="narrow">
+    <img src="figures/braess_diversity.svg" alt="Diversity ratio against Wasserstein-1 distance to the target, for our 80-step and 1-step flows, MISO variants, and L2WS.">
+    <p class="caption"><b>The flow keeps the spread of the equilibrium set.</b> Diversity ratio (1.0 is correct) against the \(W_1\) distance to the true equilibrium distribution, five-seed means with 95% CIs. Our 80-step flow and its one-step distilled version sit near the target. A deterministic warm-start predictor (L2WS) <span class="hl-red">collapses to a single point</span>, and a mixture of point predictors (MISO, mix) over-disperses.</p>
+  </figure>
+
+  <h3>AC optimal power flow: a stress test of the theory</h3>
+  <p>ACOPF on the IEEE 30-, 57-, and 118-bus systems has a nonconvex feasible set, outside the assumptions of the theory. On the 118-bus system, constraint violation still scales <span class="hl">nearly linearly with the square-root CFM loss</span>, the slope the feasibility theorem predicts.</p>
+  <div>
+    <figure class="narrow">
+      <img src="figures/acopf_scaling_118.svg" alt="Normalized constraint violation against the square-root CFM loss on the IEEE 118-bus system, log-log, one point per seed and checkpoint.">
+      <p class="caption"><b>IEEE 118-bus scaling.</b> Violation against \(\sqrt{\mathcal L}\), one point per seed and checkpoint.</p>
+    </figure>
+    <figure>
+      <img src="figures/acopf_frontier.svg" alt="Violation and relative suboptimality against single-instance wall-clock time for our sampler, its one-step distilled version, DC3, and the Lagrangian-dual method.">
+      <p class="caption"><b>Time&ndash;accuracy.</b> Our sampler is 34&ndash;43&times; faster than a classical ACOPF solver per query (60&ndash;70&times; with one-step distillation), at label-level violation.</p>
+    </figure>
+  </div>
+
+  <h3>Electricity-market bidding: equilibria at scale</h3>
+  <p>A bidding game built from the public data of the Texas real-time market (ERCOT). Each five-minute market clearing is one instance; strategic sellers choose a price markup and a capacity withholding. With three sellers, an instance has \(1.1\times10^7\) (\(n=225\) strategies each) or \(10^9\) (\(n=1000\)) pure profiles, and payoffs are available <span class="hl-red">only through a market-clearing simulator</span>. Every method is charged for each clearing it requests. The game has many equilibria of different quality, so we also ask which one a method returns: the regulator prefers the equilibrium with the least <em>consumer-surplus loss</em> (CSL).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Three sellers, 64 candidates</th><th class="num">Clearings</th><th class="num">Equilibria found</th><th class="num">Regulator's optimum</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="4">\(n = 225\) strategies per seller (\(1.1\times10^7\) profiles)</td></tr>
+      <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(2.6\times10^5\)</td><td class="num"><b>24.1</b></td><td class="num">70%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.2\times10^5\)</td><td class="num">12.4</td><td class="num"><b>81%</b></td></tr>
+      <tr><td>Best-response dynamics</td><td class="num">\(2.7\times10^5\)</td><td class="num">16.5</td><td class="num">73%</td></tr>
+      <tr><td>ADIDAS</td><td class="num">\(5.6\times10^5\)</td><td class="num">16.7</td><td class="num">69%</td></tr>
+      <tr><td>Mirror-prox / extragradient</td><td class="num">\(4.7\text{&ndash;}4.9\times10^5\)</td><td class="num">20.6</td><td class="num">58&ndash;60%</td></tr>
+      <tr><td>Complete Nash solvers (Gambit, spatial B&amp;B, Gurobi)</td><td class="num">\(1.1\times10^7\)</td><td class="num">at most 3 of 5 solved in 1 h</td><td class="num">&le; 20%</td></tr>
+      <tr class="group"><td colspan="4">\(n = 1000\) strategies per seller (\(10^9\) profiles)</td></tr>
+      <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(1.7\times10^6\)</td><td class="num">18.9</td><td class="num">49%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.7\times10^6\)</td><td class="num">14.0</td><td class="num"><b>70%</b></td></tr>
+      <tr><td>Best-response dynamics</td><td class="num">\(1.6\times10^6\)</td><td class="num">15.5</td><td class="num">53%</td></tr>
+      <tr><td>ADIDAS</td><td class="num">\(2.9\times10^6\)</td><td class="num">16.1</td><td class="num">50%</td></tr>
+      <tr><td>Mirror-prox</td><td class="num">\(2.5\times10^6\)</td><td class="num"><b>19.8</b></td><td class="num">50%</td></tr>
+      <tr><td>Extragradient</td><td class="num">\(2.7\times10^6\)</td><td class="num">18.7</td><td class="num">58%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">Means over three seeds on held-out intervals. Candidate methods are repaired by best-response sweeps. <em>Equilibria found</em>: distinct certified equilibria per interval. <em>Regulator's optimum</em>: share of intervals where the least-CSL equilibrium is found. Complete solvers are not run at \(n=1000\), whose payoff tensor is 88&times; larger.</p>
+  <figure>
+    <img src="figures/ercot_frontier.svg" alt="Four panels: equilibria found and share of intervals attaining the regulator's optimum, against clearings per interval, at n=225 and n=1000, for every method and budget.">
+    <p class="caption"><b>Cost against quality, every method and budget.</b> Up and to the left is better. Complete solvers need the full payoff tensor (dashed line), over 40&times; the clearings of our sampler, and <span class="hl-red">still mostly fail within an hour</span>. Our uniform-target model finds the most equilibria at \(n=225\), and the model trained toward low CSL finds the regulator's preferred equilibrium most often at both sizes.</p>
+  </figure>
+  <div class="note-box"><p><b>Where exact solvers win.</b> With two sellers, the payoff matrices are small enough to write down, and Lemke&ndash;Howson is at least as fast and finds more equilibria. Amortized sampling pays off when the game is too large to tabulate and is available only through a simulator.</p></div>
+</section>
+
+<section>
+  <h2>Takeaways</h2>
+  <div class="takeaways">
+    <ol>
+      <li><b>Learn the solution distribution, not one solution.</b> When the solution set is not a point, a point predictor regresses to the mean and loses the alternatives. A flow keeps them.</li>
+      <li><b>The flow-matching error controls everything.</b> Distributional error, distance to the feasible set, and the VI gap are bounded by it, with explicit rates in the number of training instances.</li>
+      <li><b>Selection is a design choice.</b> Sample and pick by a criterion, or train toward the solutions the criterion prefers: in the market game, a model trained toward low consumer-surplus loss finds the regulator's equilibrium most often.</li>
+      <li><b>Amortization pays at scale.</b> In games available only through a simulator, a trained sampler with a cheap repair returns certified equilibria with a few percent of the queries complete solvers need.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Scope and Limitations</h2>
+  <ul class="limits">
+    <li><b>Labels.</b> The theory assumes the offline solver returns exact solutions. Errors of an inexact solver add to the bounds, and the learned distribution can only cover the solutions the labels contain.</li>
+    <li><b>Assumptions.</b> The guarantees need regularity of the PVI, including convex feasible sets; nonconvex ACOPF is outside them and serves as a stress test.</li>
+    <li><b>Offline cost.</b> Labels and training are a one-time cost that is recovered only over many queries.</li>
+    <li><b>Small games.</b> When payoff matrices are available and small, exact solvers remain the better tool.</li>
+  </ul>
+</section>
+
+<section id="bibtex">
+  <h2>BibTeX</h2>
+<pre><code>@misc{mou2026solving,
+  title  = {Solving Parametric Variational Inequalities via Flow Matching},
+  author = {Mou, Minghao and Chen, Zaiwei and Qin, Junjie},
+  year   = {2026}
+}</code></pre>
+</section>
+
+</main>
+
+<footer class="container">
+  Set in Latin Modern (GUST Font License). Layout after the Nerfies project page.
+</footer>
+<script>
+(() => {
+  // ---- the toy PVI of the teaser: S(w) is a segment of [0,1]^2 that rotates and shifts with w
+  const MU0 = [0.5, 0.5], SD0 = 0.2, K = 80, S = 0.012, STEPS = 90;
+  function segment(w) {
+    const a = [Math.cos(w), Math.sin(w)], d = [-a[1], a[0]];
+    const c = [0.5 + 0.18 * Math.sin(2.3 * w), 0.5 + 0.12 * Math.cos(1.7 * w)];
+    const ts = [];
+    for (let k = 0; k < 2; k++) for (const bd of [0, 1]) if (Math.abs(d[k]) > 1e-9) {
+      const t = (bd - c[k]) / d[k], q = [c[0] + t * d[0], c[1] + t * d[1]];
+      if (q[1 - k] >= -1e-9 && q[1 - k] <= 1 + 1e-9) ts.push(t);
+    }
+    const t0 = Math.min(...ts), t1 = Math.max(...ts);
+    return [[c[0] + t0 * d[0], c[1] + t0 * d[1]], [c[0] + t1 * d[0], c[1] + t1 * d[1]]];
+  }
+  // exact marginal velocity of the straight path from N(MU0, SD0^2 I) to K narrow Gaussians along S(w)
+  function flow(w, Z) {
+    const [p, q] = segment(w), ss = S / SD0;
+    const m = Array.from({ length: K }, (_, k) => { const u = k / (K - 1);
+      return [(p[0] + u * (q[0] - p[0]) - MU0[0]) / SD0, (p[1] + u * (q[1] - p[1]) - MU0[1]) / SD0]; });
+    const vel = (t, x) => {
+      const v = (1 - t) ** 2 + t * t * ss * ss, coef = (t * ss * ss - (1 - t)) / v;
+      let lmax = -Infinity; const lw = new Array(K);
+      for (let k = 0; k < K; k++) { const d0 = x[0] - t * m[k][0], d1 = x[1] - t * m[k][1]; lw[k] = -0.5 * (d0 * d0 + d1 * d1) / v; if (lw[k] > lmax) lmax = lw[k]; }
+      let sw = 0, u0 = 0, u1 = 0;
+      for (let k = 0; k < K; k++) { const e = Math.exp(lw[k] - lmax); sw += e;
+        u0 += e * (m[k][0] + coef * (x[0] - t * m[k][0])); u1 += e * (m[k][1] + coef * (x[1] - t * m[k][1])); }
+      return [u0 / sw, u1 / sw];
+    };
+    return Z.map(z0 => {
+      const path = [z0.slice()]; let x = z0.slice();
+      for (let k = 0; k < STEPS; k++) {
+        const t = k / STEPS, h = 1 / STEPS, k1 = vel(t, x), xe = [x[0] + h * k1[0], x[1] + h * k1[1]], k2 = vel(t + h, xe);
+        x = [x[0] + 0.5 * h * (k1[0] + k2[0]), x[1] + 0.5 * h * (k1[1] + k2[1])]; path.push(x.slice());
+      }
+      return path.map(y => [MU0[0] + SD0 * y[0], MU0[1] + SD0 * y[1]]);
+    });
+  }
+  let seed = 7;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const gauss = () => { const u = Math.max(rand(), 1e-12), v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  let NOISE = [];
+  const resample = () => { NOISE = Array.from({ length: 64 }, () => [gauss(), gauss()]); };
+  resample();
+
+  // ---- drawing
+  const svg = document.getElementById("demo-svg"), NS = "http://www.w3.org/2000/svg";
+  const P0 = 40, SZ = 330, px = x => P0 + x * SZ, py = y => P0 + (1 - y) * SZ;
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.appendChild(e); return e; };
+  const star = (cx, cy, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; return `${cx + rr * Math.cos(a)},${cy + rr * Math.sin(a)}`; }).join(" ");
+  let show = "flow";
+  function update() {
+    const w = +document.getElementById("w").value, M = +document.getElementById("m").value, psi = +document.getElementById("psi").value * Math.PI / 180;
+    document.getElementById("w-v").textContent = w.toFixed(2);
+    document.getElementById("m-v").textContent = M;
+    document.getElementById("psi-v").textContent = document.getElementById("psi").value;
+    const c = [Math.cos(psi), Math.sin(psi)], g = x => c[0] * x[0] + c[1] * x[1];
+    const paths = flow(w, NOISE.slice(0, M)), cand = paths.map(pa => pa[pa.length - 1]);
+    const [p, q] = segment(w), opt = g(p) >= g(q) ? p : q, worst = g(p) >= g(q) ? q : p, mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    let best = 0; cand.forEach((x, i) => { if (g(x) > g(cand[best])) best = i; });
+    svg.innerHTML = "";
+    el("rect", { x: px(0), y: py(1), width: SZ, height: SZ, fill: "#f3f3f3", stroke: "#9a9a9a", "stroke-width": 1 });
+    el("text", { x: px(1) - 6, y: py(0) - 8, "text-anchor": "end" }, "𝒳");
+    el("line", { x1: px(p[0]), y1: py(p[1]), x2: px(q[0]), y2: py(q[1]), stroke: "#1F4E79", "stroke-opacity": 0.22, "stroke-width": 11, "stroke-linecap": "round" });
+    el("text", { x: px(q[0]) + (q[0] > 0.9 ? -8 : 8), y: py(q[1]) + (q[1] > 0.9 ? 16 : -8), "text-anchor": q[0] > 0.9 ? "end" : "start", fill: "#1F4E79" }, "𝒮(w)");
+    if (show === "flow") paths.forEach(pa => el("polyline", { points: pa.map(x => `${px(x[0])},${py(x[1])}`).join(" "), fill: "none", stroke: "#1f5fbf", "stroke-opacity": 0.45, "stroke-width": 1 }));
+    if (show === "flow") paths.forEach(pa => el("circle", { cx: px(pa[0][0]), cy: py(pa[0][1]), r: 2.4, fill: "#9a9a9a" }));
+    cand.forEach(x => el("circle", { cx: px(x[0]), cy: py(x[1]), r: 3.6, fill: "#1f5fbf", stroke: "#fff", "stroke-width": 0.8 }));
+    // criterion arrow
+    const ax = 0.5, ay = 0.5, L = 0.16;
+    el("line", { x1: px(ax), y1: py(ay), x2: px(ax + L * c[0]), y2: py(ay + L * c[1]), stroke: "#C0392B", "stroke-width": 2 });
+    const hx = px(ax + L * c[0]), hy = py(ay + L * c[1]), ang = Math.atan2(-c[1], c[0]);
+    el("polygon", { points: [[0, 0], [-10, -5], [-10, 5]].map(([u, v]) => `${hx + u * Math.cos(ang) - v * Math.sin(ang)},${hy + u * Math.sin(ang) + v * Math.cos(ang)}`).join(" "), fill: "#C0392B" });
+    el("text", { x: px(ax + 1.25 * L * c[0]), y: py(ay + 1.25 * L * c[1]) + 4, "text-anchor": "middle", fill: "#C0392B" }, "c");
+    el("rect", { x: px(mid[0]) - 5, y: py(mid[1]) - 5, width: 10, height: 10, fill: "#1a1a1a", stroke: "#fff", "stroke-width": 1 });
+    el("polygon", { points: `${px(opt[0])},${py(opt[1]) - 8} ${px(opt[0]) + 8},${py(opt[1])} ${px(opt[0])},${py(opt[1]) + 8} ${px(opt[0]) - 8},${py(opt[1])}`, fill: "none", stroke: "#1a1a1a", "stroke-width": 1.8 });
+    el("polygon", { points: star(px(cand[best][0]), py(cand[best][1]), 11), fill: "#f5b301", stroke: "#1a1a1a", "stroke-width": 0.8 });
+    // readout: shortfall relative to the range of g over the solution set
+    const range = Math.max(g(opt) - g(worst), 1e-9), sf = x => 100 * Math.max(0, g(opt) - g(x)) / range;
+    const sb = sf(cand[best]), sm = sf(mid);
+    document.getElementById("readout").innerHTML =
+      `<div>Best of ${M} sample${M > 1 ? "s" : ""} (star): <span class="${sb < 10 ? "good" : "bad"}">${sb.toFixed(0)}%</span> short of the best solution (diamond).</div>` +
+      `<div>Single-point prediction (square): <span class="${sm < 10 ? "good" : "bad"}">${sm.toFixed(0)}%</span> short.</div>` +
+      `<div style="color:#6b6b6b">Shortfall is measured on the range of \u2009g\u2009 over 𝒮(w). Try <i>M</i> = 1, then raise it.</div>`;
+  }
+  ["w", "m", "psi"].forEach(id => document.getElementById(id).addEventListener("input", update));
+  document.querySelectorAll(".seg button").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === btn)); show = btn.dataset.show; update(); }));
+  document.getElementById("resample").addEventListener("click", () => { resample(); update(); });
+  update();
+})();
+</script>
+</body>
+</html>

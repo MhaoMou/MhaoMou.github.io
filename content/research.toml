@@ -9,6 +9,12 @@ tags = ["power systems", "game theory", "mechanism design", "open source"]
 link = "/interconnection-gym/"
 
 [[items]]
+title = "Flow Matching for Parametric VIs"
+content = "Learn the distribution of solutions of a family of variational inequalities and equilibrium problems, then sample, repair, and select for new instances, with guarantees and an electricity-market game at scale."
+tags = ["generative models", "game theory", "variational inequalities", "power systems"]
+link = "/fmvi/"
+
+[[items]]
 title = "Coupled Energy Infrastructure Systems"
 content = "Modeling and analysis for infrastructure systems that connect energy, transportation, and decision-making layers."
 tags = ["energy", "transportation", "infrastructure"]
