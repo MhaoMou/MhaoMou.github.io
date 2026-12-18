@@ -1,4 +1,16 @@
 [[news]]
+date = "Dec. 2026"
+content = "Released project pages for FMVI (flow matching for parametric variational inequalities) and LiftFlow (flow matching for data on polytope faces)."
+
+[[news]]
+date = "Nov. 2026"
+content = "Released interconnection-gym, an open-source policy simulator for the batch interconnection of large loads."
+
+[[news]]
+date = "Sep. 2026"
+content = "Our preprint Storage-Based Strategic Manipulation of Constraint-Binding Patterns in Power Networks was posted on arXiv."
+
+[[news]]
 date = "May 2026"
 content = "I passed my PhD preliminary exam and am now a Ph.D. candidate."
 

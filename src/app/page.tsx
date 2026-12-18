@@ -3,12 +3,12 @@ import { getMarkdownContent, getBibtexContent, getTomlContent, getPageConfig } f
 import { parseBibTeX } from '@/lib/bibtexParser';
 import HomePageClient, { type HomePageLocaleData } from '@/components/home/HomePageClient';
 import { Publication } from '@/types/publication';
-import { BasePageConfig, PublicationPageConfig, TextPageConfig, CardPageConfig } from '@/types/page';
+import { BasePageConfig, PublicationPageConfig, TextPageConfig, CardPageConfig, CardItem } from '@/types/page';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 
 interface SectionConfig {
   id: string;
-  type: 'markdown' | 'publications' | 'list' | 'latest_updates' | 'scholar_card';
+  type: 'markdown' | 'publications' | 'list' | 'latest_updates' | 'scholar_card' | 'projects';
   title?: string;
   description?: string;
   source?: string;
@@ -17,6 +17,7 @@ interface SectionConfig {
   content?: string;
   publications?: Publication[];
   items?: NewsItem[];
+  projects?: CardItem[];
   scholarUrl?: string;
   total_citations?: number;
   h_index?: number;
@@ -72,6 +73,13 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
         return {
           ...section,
           items: (newsData?.news || []).slice(0, section.limit || 3),
+        };
+      }
+      case 'projects': {
+        const cards = section.source ? getTomlContent<{ items: CardItem[] }>(section.source, locale) : null;
+        return {
+          ...section,
+          projects: (cards?.items || []).filter((c) => c.image).slice(0, section.limit || 3),
         };
       }
       case 'scholar_card':

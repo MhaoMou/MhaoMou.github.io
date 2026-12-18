@@ -19,12 +19,12 @@ export default function PosterShowcase() {
         <h2 id="posters-title" className="text-2xl font-serif font-bold text-primary">Posters</h2>
         <span className="text-xs text-neutral-500">Research in presentation</span>
       </div>
-      <article>
-        <button type="button" onClick={() => dialog.current?.showModal()} aria-label={`Enlarge poster: ${poster.title}`} className="group relative block w-full overflow-hidden rounded-md border border-neutral-200 bg-neutral-100 p-4 sm:p-7 dark:border-neutral-700 dark:bg-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-          <Image src={poster.preview} width={2000} height={1500} alt={`${poster.title} ${poster.subtitle}, by Minghao Mou and Junjie Qin`} className="h-auto w-full shadow-lg transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none" sizes="(max-width: 1024px) 100vw, 680px" />
+      <article className="grid grid-cols-1 sm:grid-cols-5 gap-5 items-start">
+        <button type="button" onClick={() => dialog.current?.showModal()} aria-label={`Enlarge poster: ${poster.title}`} className="sm:col-span-2 group relative block w-full overflow-hidden rounded-md border border-neutral-200 bg-neutral-100 p-2 sm:p-3 dark:border-neutral-700 dark:bg-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+          <Image src={poster.preview} width={2000} height={1500} alt={`${poster.title} ${poster.subtitle}, by Minghao Mou and Junjie Qin`} className="h-auto w-full shadow-lg transition-transform duration-200 group-hover:scale-[1.01] motion-reduce:transition-none" sizes="(max-width: 640px) 100vw, 300px" />
           <span className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded bg-background text-primary shadow" title="Enlarge poster"><Expand size={17} /></span>
         </button>
-        <div className="mt-5 border-l-2 border-accent pl-4">
+        <div className="sm:col-span-3 border-l-2 border-accent pl-4">
           <p className="mb-2 text-xs font-medium uppercase text-neutral-500">Presented poster · Purdue ECE</p>
           <h3 className="text-xl font-serif font-bold text-primary">{poster.title}</h3>
           <p className="mt-1 text-base text-primary">{poster.subtitle}</p>

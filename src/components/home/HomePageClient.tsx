@@ -12,12 +12,13 @@ import TextPage from '@/components/pages/TextPage';
 import CardPage from '@/components/pages/CardPage';
 import type { SiteConfig } from '@/lib/config';
 import { Publication } from '@/types/publication';
-import { CardPageConfig, PublicationPageConfig, TextPageConfig } from '@/types/page';
+import { CardItem, CardPageConfig, PublicationPageConfig, TextPageConfig } from '@/types/page';
+import FeaturedProjects from '@/components/home/FeaturedProjects';
 import { useLocaleStore } from '@/lib/stores/localeStore';
 
 interface SectionConfig {
   id: string;
-  type: 'markdown' | 'publications' | 'list' | 'latest_updates' | 'scholar_card';
+  type: 'markdown' | 'publications' | 'list' | 'latest_updates' | 'scholar_card' | 'projects';
   title?: string;
   description?: string;
   source?: string;
@@ -26,6 +27,7 @@ interface SectionConfig {
   content?: string;
   publications?: Publication[];
   items?: NewsItem[];
+  projects?: CardItem[];
   scholarUrl?: string;
   total_citations?: number;
   h_index?: number;
@@ -115,6 +117,14 @@ export default function HomePageClient({ dataByLocale, defaultLocale }: HomePage
                       <LatestUpdatesWidget
                         key={section.id}
                         items={section.items || []}
+                        title={section.title}
+                      />
+                    );
+                  case 'projects':
+                    return (
+                      <FeaturedProjects
+                        key={section.id}
+                        items={section.projects || []}
                         title={section.title}
                       />
                     );

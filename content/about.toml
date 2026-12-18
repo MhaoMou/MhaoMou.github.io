@@ -16,6 +16,13 @@ source = "bio.md"
 title = "About"
 
 [[sections]]
+id = "featured_projects"
+type = "projects"
+title = "Featured Projects"
+source = "projects.toml"
+limit = 3
+
+[[sections]]
 id = "featured_publications"
 type = "publications"
 title = "Selected Publications"
@@ -27,7 +34,7 @@ id = "latest_updates_widget"
 type = "latest_updates"
 title = "Latest Updates"
 source = "news.toml"
-limit = 3
+limit = 5
 
 [[sections]]
 id = "scholar_widget"
