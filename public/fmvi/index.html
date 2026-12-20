@@ -49,8 +49,8 @@
 </header>
 
 <div class="container wide teaser">
-  <img src="figures/pipeline_toy.svg" alt="Four panels on a toy problem whose solution set is a segment that moves with the instance parameter: (a) solution labels of several training instances; (b) straight conditional paths from noise to labels used for training; (c) the flow for a new instance carrying fresh noise to candidates on its solution segment; (d) the candidates colored by a downstream criterion, with the best one starred.">
-  <p class="caption"><b>The pipeline on a toy problem</b> whose solution set \(\mathcal S(w)\) is a segment of the box \(\mathcal X\) that moves with the instance parameter \(w\). <b>(a)</b> Offline, a solver labels a set of training instances. <b>(b)</b> Conditional flow matching regresses a velocity field \(v_\theta(t, x_t; w)\) on straight paths from noise to the labels. <b>(c)</b> For a new \(w\), the learned flow carries fresh noise to \(M\) candidates near \(\mathcal S(w)\), with no solver call. <b>(d)</b> A downstream criterion picks among them. The flows in (c) are exact for this toy problem.</p>
+  <img src="figures/pipeline_toy.svg" alt="Four panels on a toy problem whose solution set is a segment that moves with the instance parameter: (a) solution labels of several training instances; (b) straight conditional paths from noise to labels used for training; (c) the flow for a new instance carrying fresh noise to candidates on its solution segment; (d) the candidates repaired onto the segment, colored by a downstream criterion, with the selected one starred.">
+  <p class="caption"><b>The pipeline on a toy problem</b> whose solution set \(\mathcal S(w)\) is a segment of the box \(\mathcal X\) that moves with the instance parameter \(w\). <b>(a)</b> Offline, a solver labels a set of training instances. <b>(b)</b> Conditional flow matching regresses a velocity field \(v_\theta(t, x_t; w)\) on straight paths from noise to the labels. <b>(c)</b> For a new \(w\), the learned flow carries fresh noise to \(M\) candidates near \(\mathcal S(w)\), with no solver call. <b>(d)</b> Candidates are repaired onto \(\mathcal S(w)\) and certified, and a downstream criterion selects one.</p>
 </div>
 
 <main class="container">
@@ -58,7 +58,7 @@
 <section>
   <h2>Overview</h2>
   <p>Variational inequalities (VIs) describe optimization, equilibrium, and multi-agent decision problems in one framework<cite data-key="facchinei2003finite"></cite>. In practice the VI depends on <span class="hl">exogenous parameters</span>, such as travel demand, grid load, or market conditions, and must be solved again for every new instance. Two things make this hard: classical solvers start from scratch on every instance, and when the <span class="hl-red">solution set is not a single point</span>, a solver returns one solution and discards the alternatives that a downstream criterion (welfare, cost, robustness) might prefer.</p>
-  <p>We treat the problem as <b>learning a distribution over solutions</b>. A conditional flow-matching model<cite data-key="lipman2022flow,liu2022flow,albergo2022building"></cite> is trained once, on solutions computed offline. For a new instance it <span class="hl">samples many candidate solutions in milliseconds</span>, and a criterion selects among them after the fact. We prove that the learned distribution, the feasibility of the samples, and their VI gap are all controlled by the flow-matching error, and give finite-sample rates.</p>
+  <p>We treat the problem as <b>learning a distribution over solutions</b>. A conditional flow-matching model<cite data-key="lipman2022flow,liu2022flow,albergo2022building"></cite> is trained once, on solutions computed offline. For a new instance it <span class="hl">samples many candidate solutions in milliseconds</span>, and a criterion selects among them after the fact. We prove that, under regularity assumptions, the learned distribution, the feasibility of the samples, and their VI gap are all controlled by the flow-matching error, and give finite-sample rates.</p>
   <div class="three">
     <div><h3>Distributional</h3><p>Covers non-singleton solution sets and equilibrium problems that have no underlying objective, such as general-sum games.</p></div>
     <div><h3>Amortized</h3><p>Solving cost is paid once, offline. A new instance needs only a forward pass of the flow, optionally followed by a cheap repair.</p></div>
@@ -103,7 +103,7 @@
 
 <section>
   <h2>Guarantees</h2>
-  <p>The analysis has one structure for three error measures. Each theorem bounds the error by the <span class="hl">flow-matching error</span> \(\mathcal L_{\rm FM}\): the distance between the learned and the true velocity fields. Unlike the training (CFM) loss, it is zero for a model that matches the true velocity field, and the CFM loss upper-bounds it, so the bounds are also computable from held-out data.</p>
+  <p>The analysis has one structure for three error measures. Each theorem bounds the error by the <span class="hl">flow-matching error</span> \(\mathcal L_{\rm FM}\): the distance between the learned and the true velocity fields. Unlike the training (CFM) loss, it is zero for a model that matches the true velocity field, and the CFM loss upper-bounds it.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Quantity</th><th>Bound (average over \(w\))</th><th class="num">Rate, average</th><th class="num">Rate, every \(w\)</th></tr></thead>
     <tbody>
@@ -112,12 +112,12 @@
       <tr><td>Stationarity: VI gap</td><td>\(\le \rho\,\kappa\,\sqrt{\mathcal L_{\rm FM}}\)</td><td class="num">\(N^{-1/4}\)</td><td class="num">\(N^{-1/(2(p+2))}\)</td></tr>
     </tbody>
   </table></div>
-  <p>The rates hold for a realizable model class trained to its empirical minimum, with \(N\) training instances and \(p\) the dimension of the instance parameter \(w\). In general the finite-sample error is \(\varepsilon_{N,\delta} = \mathcal A_\Theta + \eta_{\mathcal D} + \widetilde O(N^{-1/2})\): approximation, optimization, and generalization error. Average guarantees do not depend on \(p\); guarantees for <em>every</em> instance at once pay a dimension-dependent exponent.</p>
+  <p>The rates hold for a realizable model class trained to its empirical minimum, with \(N\) training instances and \(p\) the dimension of the instance parameter \(w\). In general the finite-sample error is \(\varepsilon_{N,\delta} = \mathcal A_\Theta + \eta_{\mathcal D} + \widetilde O(N^{-1/2})\): approximation, optimization, and generalization error. Average guarantees do not depend on \(p\); guarantees for <em>every</em> instance at once pay a dimension-dependent exponent. The bounds assume regularity of the PVI and cover the exact learned flow, not its discretization or repair. Of the benchmarks below, Braess satisfies the assumptions; the village and market games test the method beyond them.</p>
 </section>
 
 <section>
   <h2>Experiments</h2>
-  <p>Three benchmarks probe three different aspects: diversity of a non-singleton solution set, error scaling against the theory, and equilibrium sampling and selection at scale.</p>
+  <p>Three benchmarks probe three different aspects: diversity of a non-singleton solution set, welfare-based selection on unseen networks, and equilibrium sampling and selection at scale.</p>
 
   <h3>Traffic equilibria: recovering a non-singleton solution set</h3>
   <p>A Braess network<cite data-key="braess1968paradoxon"></cite> with a duplicated shortcut has a provably non-unique Wardrop equilibrium<cite data-key="wardrop1952some"></cite>: the split of traffic between the two identical shortcuts is free, so the equilibria form a segment. The demand is the instance parameter.</p>
@@ -126,18 +126,27 @@
     <p class="caption"><b>The flow keeps the spread of the equilibrium set.</b> Diversity ratio (1.0 is correct) against the \(W_1\) distance to the true equilibrium distribution, five-seed means with 95% CIs. Our 80-step flow and its one-step distilled version sit near the target. A deterministic warm-start predictor (L2WS<cite data-key="sambharya2024learning"></cite>) <span class="hl-red">collapses to a single point</span>, and a mixture of point predictors (MISO<cite data-key="sharony2024learning"></cite>, mix) over-disperses.</p>
   </figure>
 
-  <h3>AC optimal power flow: a stress test of the theory</h3>
-  <p>ACOPF on the IEEE 30-, 57-, and 118-bus systems<cite data-key="joswigjones2021opflearn"></cite> has a nonconvex feasible set, outside the assumptions of the theory. On the 118-bus system, constraint violation still scales <span class="hl">nearly linearly with the square-root CFM loss</span>, the slope the feasibility theorem predicts.</p>
-  <div>
-    <figure class="narrow">
-      <img src="figures/acopf_scaling_118.svg" alt="Normalized constraint violation against the square-root CFM loss on the IEEE 118-bus system, log-log, one point per seed and checkpoint.">
-      <p class="caption"><b>IEEE 118-bus scaling.</b> Violation against \(\sqrt{\mathcal L}\), one point per seed and checkpoint.</p>
-    </figure>
-    <figure>
-      <img src="figures/acopf_frontier.svg" alt="Violation and relative suboptimality against single-instance wall-clock time for our sampler, its one-step distilled version, DC3, and the Lagrangian-dual method.">
-      <p class="caption"><b>Time&ndash;accuracy.</b> Our sampler is 34&ndash;43&times; faster than a classical ACOPF solver per query (60&ndash;70&times; with one-step distillation), at label-level violation.</p>
-    </figure>
-  </div>
+  <h3>Public goods on village networks: selecting the best equilibrium</h3>
+  <p>In a public-goods game on a social network<cite data-key="bramoulle2007public"></cite>, each household chooses an effort, and its neighbors' efforts substitute for its own. The game has many equilibria, which differ in which households contribute and in welfare, and finding the welfare-optimal one is a mixed-integer program. We use the household networks of Karnataka villages<cite data-key="banerjee2013diffusion"></cite>, with 75&ndash;341 households each. A graph-network flow is trained on the 20 smallest villages, on the four highest-welfare equilibria of each instance, and tested on <span class="hl">held-out villages</span> and on villages <span class="hl">more than twice the size</span> of any training village. Every candidate method samples, repairs by best-response sweeps, certifies, and returns the equilibrium of highest welfare.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method</th><th class="num">Time (s)</th><th class="num">Shortfall, unseen</th><th class="num">At optimum, unseen</th><th class="num">Shortfall, larger</th><th class="num">At optimum, larger</th></tr></thead>
+    <tbody>
+      <tr class="ours"><td><b>Ours</b>, 64 samples</td><td class="num">0.25 / 0.42</td><td class="num">0.59%</td><td class="num">64%</td><td class="num">0.85%</td><td class="num">37%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, 1024 samples</td><td class="num">3.2 / 8.9</td><td class="num">0.25%</td><td class="num">84%</td><td class="num">0.39%</td><td class="num">56%</td></tr>
+      <tr class="ours"><td><b>Ours</b> + Gurobi warm start, 20&nbsp;s</td><td class="num">3.7 / 21</td><td class="num"><b>0.00%</b></td><td class="num"><b>100%</b></td><td class="num"><b>0.23%</b></td><td class="num"><b>76%</b></td></tr>
+      <tr><td>Neural diving<cite data-key="nair2020solving"></cite>, 64 samples</td><td class="num">0.09 / 0.18</td><td class="num">1.86%</td><td class="num">29%</td><td class="num">2.27%</td><td class="num">11%</td></tr>
+      <tr><td>Point predictor + perturbations</td><td class="num">0.08 / 0.17</td><td class="num">3.00%</td><td class="num">16%</td><td class="num">3.28%</td><td class="num">1%</td></tr>
+      <tr><td>Local search, 1024 repairs</td><td class="num">2.9 / 6.5</td><td class="num">1.87%</td><td class="num">35%</td><td class="num">2.15%</td><td class="num">14%</td></tr>
+      <tr><td>Best-response dynamics, 4096 starts</td><td class="num">3.0 / 11.8</td><td class="num">5.07%</td><td class="num">5%</td><td class="num">6.06%</td><td class="num">0%</td></tr>
+      <tr><td>Gurobi<cite data-key="gurobi"></cite>, 20&nbsp;s</td><td class="num">3.9 / 20</td><td class="num">0.05%</td><td class="num">99%</td><td class="num">1.07%*</td><td class="num">52%</td></tr>
+      <tr><td><i>Exact program (reference)</i></td><td class="num">29 / 387</td><td class="num">0%</td><td class="num">100%</td><td class="num">0%</td><td class="num">100%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">Means over two splits and three seeds. <em>Time</em>: median seconds per instance (unseen / larger villages). <em>Shortfall</em>: welfare loss of the returned equilibrium relative to the exact optimum. <em>At optimum</em>: share of instances within 0.1% of it. *Gurobi returns an equilibrium within 20 s on only 72% of the larger instances; the shortfall is over those.</p>
+  <figure>
+    <img src="figures/village.svg" alt="Three panels: share of instances at the welfare optimum against time for every method and budget; shortfall against the number of samples for our welfare-tilted sampler, a sampler trained on uniformly drawn equilibria, and a perturbed point predictor; and one unseen village network where best-response dynamics stops at a worse equilibrium than the one our sampler selects.">
+    <p class="caption"><b>Selection is what closes the gap.</b> (a) Up to about 3 s per instance, our sampler attains the welfare optimum most often. (b) A single sample is about 3% short and the best of 64 about 0.5%; a sampler trained on uniformly drawn equilibria and a perturbed point predictor improve slowly and stay <span class="hl-red">2.3&ndash;2.5% short even with 1024 candidates</span>. (c) An illustrative unseen village: best-response dynamics stops at an equilibrium with 39 contributors, 5.7% short, while our sampler selects the optimal one, with 30.</p>
+  </figure>
 
   <h3>Electricity-market bidding: equilibria at scale</h3>
   <p>A bidding game built from the public data of the Texas real-time market (ERCOT)<cite data-key="ercot2026sced"></cite>. Each five-minute market clearing is one instance; strategic sellers choose a price markup and a capacity withholding. With three sellers, an instance has \(1.1\times10^7\) (\(n=225\) strategies each) or \(10^9\) (\(n=1000\)) pure profiles, and payoffs are available <span class="hl-red">only through a market-clearing simulator</span>. Every method is charged for each clearing it requests. The game has many equilibria of different quality, so we also ask which one a method returns: the regulator prefers the equilibrium with the least <em>consumer-surplus loss</em> (CSL)<cite data-key="borenstein2002measuring"></cite>.</p>
@@ -150,7 +159,7 @@
       <tr><td>Best-response dynamics</td><td class="num">\(2.7\times10^5\)</td><td class="num">16.5</td><td class="num">73%</td></tr>
       <tr><td>ADIDAS<cite data-key="gemp2022sample"></cite></td><td class="num">\(5.6\times10^5\)</td><td class="num">16.7</td><td class="num">69%</td></tr>
       <tr><td>Mirror-prox<cite data-key="juditsky2011solving"></cite> / extragradient<cite data-key="korpelevich1976extragradient"></cite></td><td class="num">\(4.7\text{&ndash;}4.9\times10^5\)</td><td class="num">20.6</td><td class="num">58&ndash;60%</td></tr>
-      <tr><td>Complete Nash solvers (Gambit<cite data-key="mckelvey2016gambit"></cite>, spatial B&amp;B<cite data-key="cerny2025spatial"></cite>, Gurobi)</td><td class="num">\(1.1\times10^7\)</td><td class="num">at most 3 of 5 solved in 1 h</td><td class="num">&le; 20%</td></tr>
+      <tr><td>Complete Nash solvers (Gambit<cite data-key="mckelvey2016gambit"></cite>, spatial B&amp;B<cite data-key="cerny2025spatial"></cite>, Gurobi)</td><td class="num">\(1.1\times10^7\)</td><td class="num">at most 3 of 5 solved within the limit</td><td class="num">&le; 20%</td></tr>
       <tr class="group"><td colspan="4">\(n = 1000\) strategies per seller (\(10^9\) profiles)</td></tr>
       <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(1.7\times10^6\)</td><td class="num">18.9</td><td class="num">49%</td></tr>
       <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.7\times10^6\)</td><td class="num">14.0</td><td class="num"><b>70%</b></td></tr>
@@ -163,7 +172,7 @@
   <p class="caption" style="margin-top:-6px">Means over three seeds on held-out intervals. Candidate methods are repaired by best-response sweeps. <em>Equilibria found</em>: distinct certified equilibria per interval. <em>Regulator's optimum</em>: share of intervals where the least-CSL equilibrium is found. Complete solvers are not run at \(n=1000\), whose payoff tensor is 88&times; larger.</p>
   <figure>
     <img src="figures/ercot_frontier.svg" alt="Four panels: equilibria found and share of intervals attaining the regulator's optimum, against clearings per interval, at n=225 and n=1000, for every method and budget.">
-    <p class="caption"><b>Cost against quality, every method and budget.</b> Up and to the left is better. Complete solvers need the full payoff tensor (dashed line), over 40&times; the clearings of our sampler, and <span class="hl-red">still mostly fail within an hour</span>. Our uniform-target model finds the most equilibria at \(n=225\), and the model trained toward low CSL finds the regulator's preferred equilibrium most often at both sizes.</p>
+    <p class="caption"><b>Cost against quality, every method and budget.</b> Up and to the left is better. Complete solvers need the full payoff tensor (dashed line), over 40&times; the clearings of our sampler, and <span class="hl-red">still mostly fail within the time limit</span>. Our uniform-target model finds the most equilibria at \(n=225\), and the model trained toward low CSL finds the regulator's preferred equilibrium most often at both sizes.</p>
   </figure>
   <div class="note-box"><p><b>Where exact solvers win.</b> With two sellers, the payoff matrices are small enough to write down, and Lemke&ndash;Howson<cite data-key="lemke1964equilibrium"></cite> is at least as fast and finds more equilibria. Amortized sampling pays off when the game is too large to tabulate and is available only through a simulator.</p></div>
 </section>
@@ -173,8 +182,8 @@
   <div class="takeaways">
     <ol>
       <li><b>Learn the solution distribution, not one solution.</b> When the solution set is not a point, a point predictor regresses to the mean and loses the alternatives. A flow keeps them.</li>
-      <li><b>The flow-matching error controls everything.</b> Distributional error, distance to the feasible set, and the VI gap are bounded by it, with explicit rates in the number of training instances.</li>
-      <li><b>Selection is a design choice.</b> Sample and pick by a criterion, or train toward the solutions the criterion prefers: in the market game, a model trained toward low consumer-surplus loss finds the regulator's equilibrium most often.</li>
+      <li><b>The flow-matching error controls everything.</b> Under regularity assumptions, distributional error, distance to the feasible set, and the VI gap are bounded by it, with explicit rates in the number of training instances.</li>
+      <li><b>Selection is a design choice.</b> Sample and pick by a criterion, or train toward the solutions the criterion prefers: on unseen village networks, the best of 64 welfare-tilted samples is 0.6% from the welfare optimum, against 1.9% for the best learned baseline; in the market game, a model trained toward low consumer-surplus loss finds the regulator's equilibrium most often.</li>
       <li><b>Amortization pays at scale.</b> In games available only through a simulator, a trained sampler with a cheap repair returns certified equilibria with a few percent of the queries complete solvers need.</li>
     </ol>
   </div>
@@ -184,7 +193,7 @@
   <h2>Scope and Limitations</h2>
   <ul class="limits">
     <li><b>Labels.</b> The theory assumes the offline solver returns exact solutions. Errors of an inexact solver add to the bounds, and the learned distribution can only cover the solutions the labels contain.</li>
-    <li><b>Assumptions.</b> The guarantees need regularity of the PVI, including convex feasible sets; nonconvex ACOPF is outside them and serves as a stress test.</li>
+    <li><b>Assumptions.</b> The guarantees need regularity of the PVI, including a bounded feasible set and labels that vary smoothly with the instance, and they cover the exact learned flow, not its discretization or repair. The village and market games are outside them.</li>
     <li><b>Offline cost.</b> Labels and training are a one-time cost that is recovered only over many queries.</li>
     <li><b>Small games.</b> When payoff matrices are available and small, exact solvers remain the better tool.</li>
   </ul>
@@ -201,7 +210,10 @@
     <li data-key="wardrop1952some">J. G. Wardrop. Some theoretical aspects of road traffic research. <i>Proceedings of the Institution of Civil Engineers</i>, 1(3):325–362, 1952.</li>
     <li data-key="sambharya2024learning">R. Sambharya, G. Hall, B. Amos, and B. Stellato. Learning to Warm-Start Fixed-Point Optimization Algorithms. <i>Journal of Machine Learning Research</i>, 25(166):1–46, 2024.</li>
     <li data-key="sharony2024learning">E. Sharony et al. Learning Multiple Initial Solutions to Optimization Problems. <i>arXiv preprint arXiv:2411.02158</i>, 2024.</li>
-    <li data-key="joswigjones2021opflearn">T. Joswig-Jones, K. Baker, and A. S. Zamzam. OPF-Learn: An Open-Source Framework for Creating Representative AC Optimal Power Flow Datasets. <i>2022 IEEE Power &amp; Energy Society Innovative Smart Grid Technologies Conference (ISGT)</i>:1–5, 2022.</li>
+    <li data-key="bramoulle2007public">Y. Bramoull&eacute; and R. Kranton. Public goods in networks. <i>Journal of Economic Theory</i>, 135(1):478&ndash;494, 2007.</li>
+    <li data-key="banerjee2013diffusion">A. Banerjee, A. G. Chandrasekhar, E. Duflo, and M. O. Jackson. The Diffusion of Microfinance. <i>Science</i>, 341(6144):1236498, 2013.</li>
+    <li data-key="nair2020solving">V. Nair et al. Solving Mixed Integer Programs Using Neural Networks. <i>arXiv preprint arXiv:2012.13349</i>, 2020.</li>
+    <li data-key="gurobi">Gurobi Optimization, LLC. Gurobi Optimizer Reference Manual. 2024.</li>
     <li data-key="ercot2026sced">ERCOT. 60-Day SCED Disclosure Reports (NP3-965-ER, report type 13052), Electric Reliability Council of Texas. 2026.</li>
     <li data-key="borenstein2002measuring">S. Borenstein, J. B. Bushnell, and F. A. Wolak. Measuring market inefficiencies in California's restructured wholesale electricity market. <i>American Economic Review</i>, 92(5):1376–1405, 2002.</li>
     <li data-key="gemp2022sample">I. Gemp et al. Sample-based Approximation of Nash in Large Many-Player Games via Gradient Descent. <i>Proceedings of the 21st International Conference on Autonomous Agents and Multiagent Systems (AAMAS)</i>:507–515, 2022.</li>
