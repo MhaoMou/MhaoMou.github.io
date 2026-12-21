@@ -133,7 +133,7 @@ footer { border-top: 1px solid #ececec; margin-top: 64px; padding: 28px 20px 48p
   .toc { left: 16px; bottom: 70px; width: 240px; max-height: 70vh; overflow-y: auto; background: #fff; border: 1px solid var(--line);
     border-radius: 10px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); display: none; }
   .toc.open { display: block; }
-  .toc-btn { display: inline-flex; align-items: center; gap: 7px; position: fixed; z-index: 21; left: 16px; bottom: 18px; font: inherit; font-size: 16px;
+  .toc-btn { display: inline-flex; align-items: center; gap: 7px; position: fixed; z-index: 21; left: 16px; bottom: 18px; font: inherit; font-family: "Google Sans Flex", "Google Sans", "DM Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px;
     background: #fff; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer;
     box-shadow: 0 2px 10px rgba(0,0,0,.1); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .toc-btn.show { opacity: 1; pointer-events: auto; }
@@ -151,7 +151,7 @@ ol.refs li:target { background: var(--accentL); }
 
 /* (3) copy button on code blocks */
 .copy-wrap { position: relative; margin: 0 auto; }
-.copy-btn { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 14.5px; background: #fff; color: var(--muted); border: 1px solid var(--line);
+.copy-btn { position: absolute; top: 8px; right: 8px; font: inherit; font-family: "Google Sans Flex", "Google Sans", "DM Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; background: #fff; color: var(--muted); border: 1px solid var(--line);
   border-radius: 6px; padding: 3px 10px; cursor: pointer; }
 .copy-btn:hover { color: var(--fg); border-color: var(--soft); }
 
