@@ -64,7 +64,7 @@ li { margin: 5px 0; }
 .katex { font-size: 1.08em; color: var(--ink); }
 code, pre { font-family: "Latin Modern Mono", "CMU Typewriter Text", Menlo, Consolas, monospace; }
 code { font-size: 0.95em; }
-pre { background: var(--card); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 16.5px; line-height: 1.45; margin: 10px 0 16px; }
+pre { background: var(--card); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 16.5px; line-height: 1.45; margin: 10px auto 16px; }
 
 /* figures */
 .teaser { margin: 24px auto 6px; }
@@ -150,7 +150,7 @@ ol.refs li { margin: 0 0 7px; }
 ol.refs li:target { background: var(--accentL); }
 
 /* (3) copy button on code blocks */
-.copy-wrap { position: relative; }
+.copy-wrap { position: relative; margin: 0 auto; }
 .copy-btn { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 14.5px; background: #fff; color: var(--muted); border: 1px solid var(--line);
   border-radius: 6px; padding: 3px 10px; cursor: pointer; }
 .copy-btn:hover { color: var(--fg); border-color: var(--soft); }
