@@ -350,6 +350,31 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
   </table></div>
   <p class="caption" style="margin-top:-6px">Per-input binding-frequency error (Bind.) and active-set MMD on 500 held-out states, lower is better; mean over 5 seeds. Bold: best among methods that see only states and actions. Fresh draws: a second sample of the policy at the same states. LiftFlow with its EM lift beats every baseline on every seed (\(p\le0.007\), paired \(t\)-tests; the MMD of the censored mixture on HalfCheetah: 4 of 5 seeds). With few faces that recur (HalfCheetah, Walker2d), the classifiers match the pooled face frequencies, within 0.02 of LiftFlow, but not the frequencies at each state.</p>
 
+  <figure class="race-demo grid-demo breakout" id="hum-demo">
+    <div class="race-controls controls">
+      <div class="seg" role="group" aria-label="Episode" id="hum-eps"></div>
+      <div class="seg" role="group" aria-label="Method" id="hum-methods" style="margin-top:8px"></div>
+      <div class="rb-play-row"><button type="button" class="plain" id="hum-play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
+        <button type="button" class="plain" id="hum-draw"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Draw again</button>
+        <label class="rb-inline" for="hum-speed">speed</label> <select id="hum-speed"><option value="0.25">0.25&times;</option><option value="0.5" selected>0.5&times;</option><option value="1">1&times;</option></select>
+        <span class="rb-clock" id="hum-time">0.00 s</span></div>
+      <input id="hum-t" type="range" min="0" max="1" step="1" value="0" aria-label="Time step">
+    </div>
+    <div class="grid-row">
+      <div class="race-panel truth"><div class="race-title">Data: the executed action</div>
+        <svg id="hum-d" viewBox="0 0 300 300" role="img" aria-label="Humanoid at the current step; limbs at their power cap in the data action are pink" style="touch-action:none;cursor:grab"></svg>
+        <div class="race-stat" id="hum-stat-d"></div></div>
+      <div class="race-panel ours"><div class="race-title"><span id="hum-title-m"></span>: a sample</div>
+        <svg id="hum-m" viewBox="0 0 300 300" role="img" aria-label="The same state; limbs at their power cap in one sample of the method are pink" style="touch-action:none;cursor:grab"></svg>
+        <div class="race-stat" id="hum-stat-m"></div></div>
+      <div class="race-panel"><div class="race-title">Limbs at their power cap over time</div>
+        <p class="race-stat" style="min-height:0">black: the data; pink: share of 8 samples of the method at each state. Click to jump.</p>
+        <svg id="hum-raster" viewBox="0 0 300 154" aria-label="Raster of limbs at their power cap over the episode, data and method"></svg>
+        <p class="race-stat" id="hum-freq" style="min-height:0"></p></div>
+    </div>
+    <p class="caption"><b>Which limbs hit their power cap.</b> Held-out Humanoid episodes (the three longest of the test split), replayed from the recorded states; drag a figure to turn the camera. The safety layer caps the power \(\sum_{i\in\text{limb}}|w_i a_i|\) of each of five limbs, so at every step some limbs sit exactly at their cap (pink) and the rest are free. At each recorded state, each method draws 8 actions from the state alone; the figure does not feed its actions back to the simulator. Draws come from a rerun of seed 0 with the paper's settings, whose pooled binding errors match the original run of that seed.</p>
+  </figure>
+
   <h3>Robots behind a safety filter</h3>
   <p>We learn the joint velocity of up to 32 robots after a minimally invasive safety filter<cite data-key="ames2019control,wang2017safety"></cite>, from positions, goals and executed velocities only (up to 752 constraints; the active sets of 71% of held-out steps never occur in training). LiftFlow projects every sample onto the safe set, so its policy is collision-free.</p>
   <p><b>The safety filter.</b> \(N\) robots at positions \(p_i\in\mathbb R^2\) follow \(\dot p_i=u_i\), with Euler steps of \(\Delta t=0.05\) s. Each robot's nominal velocity \(z_i\) points to its goal, at a hidden speed and with a hidden passing side, plus noise. The filter executes the safe joint velocity closest to the nominal one:</p>
@@ -484,5 +509,6 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
 <script src="robots.js"></script>
 <script src="robots_race.js"></script>
 <script src="temporal.js"></script>
+<script src="humanoid.js"></script>
 </body>
 </html>
