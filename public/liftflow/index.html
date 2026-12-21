@@ -266,7 +266,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
     $$\mathrm{TV}(\pi,\hat\pi)\;\le\;2\,\beta^{p/(p+\kappa)}\,W_p(\nu,\hat\nu)^{p\kappa/(p+\kappa)},$$
     <p>and whenever \(\nu\) has a density, \(W_p(\nu,\hat\nu_k)\to0\) implies \(\mathrm{TV}(\pi,\hat\pi_k)\to0\).</p>
   </div>
-  <p>This is why the lift matters: without it (\(\eta=0\)), every proper face's mass sits on the cell boundaries, the margin condition fails, and a vanishing Wasserstein error need not give a vanishing active-set error.</p>
+  <p>This is why the lift matters: without it (\(\eta=0\)), every proper face's mass sits on the cell boundaries, the margin condition fails, and a vanishing Wasserstein error need not give a vanishing active-set error. On every experiment below, the lifted training points satisfy the margin condition, with \(\kappa\approx1\) (0.5 on Humanoid).</p>
 </section>
 
 <section>
@@ -279,7 +279,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
     <img src="figures/synthetic_main.svg" alt="Four panels: active-set error against Wasserstein error relative to the noise floor for LP, QP and simplex data, and LiftFlow's active-set error against the mean lift length.">
     <p class="caption"><b>Synthetic data at \(n=10\)</b> (mean over 5 seeds). (a)&ndash;(c) Active-set error against \(W_2\) relative to the noise floor. Interior samplers and the guard have active-set error 1 on LP and simplex data; projecting at the end reaches wrong faces, and projecting every step does not help. With multipliers (KKT lift), LiftFlow reaches the noise floor on LP and comes within 0.01 of it on QP. (d) LiftFlow against the lift length; left of the break: \(\eta=0\).</p>
   </figure>
-  <div class="note-box"><p><b>Where simpler methods suffice.</b> With multipliers, cost + solve does almost as well; without them, these few faces are easier to classify than to lift, and a face classifier comes within 0.03 of the floor. LiftFlow targets the remaining case: <b>many faces and no multipliers</b>.</p></div>
+  <div class="note-box"><p><b>Where simpler methods suffice.</b> With multipliers, cost + solve does almost as well; without them, these few faces are easier to classify than to lift, and a face classifier comes within 0.03 of the floor. Learning pays off when <b>faces are too many to enumerate</b> and most held-out active sets never occur in training: a classifier has no class for an unseen face, while a lift needs none.</p></div>
 
   <h3>Optimal power flow with hidden costs</h3>
   <p>DC optimal power flow on the PGLib IEEE 118- and 300-bus and PEGASE 1354-bus networks<cite data-key="babaeinejadsarookolaee2019pglib"></cite>. Random unit costs and a load-dependent fuel-price regime are hidden, so the dispatch given the loads is a multimodal law that no single OPF solve computes. We observe the loads and one dispatch per input. On the two larger networks, with 932 and 4,500 constraints, <span class="hl">99% of held-out dispatches have an active set that never occurs in training</span>.</p>
@@ -332,23 +332,29 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
   <h3>Public controllers behind action constraints</h3>
   <p>The actions of public SAC policies<cite data-key="haarnoja2018soft,raffin2020rlzoo"></cite> for HalfCheetah, Walker2d and Humanoid pass through a published safety layer<cite data-key="kasaura2023benchmarking"></cite> (our extension of one constraint to the five limbs of Humanoid). We observe only the state and the executed action. On Humanoid, the active sets of 28% of held-out steps never occur in training.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Binding-frequency error</th><th class="num">HalfCheetah</th><th class="num">Walker2d</th><th class="num">Humanoid</th></tr></thead>
+    <thead>
+      <tr><th rowspan="2">Method</th><th class="c" colspan="2">HalfCheetah</th><th class="c" colspan="2">Walker2d</th><th class="c" colspan="2">Humanoid</th></tr>
+      <tr class="sub"><th class="num">Bind.</th><th class="num">MMD</th><th class="num">Bind.</th><th class="num">MMD</th><th class="num">Bind.</th><th class="num">MMD</th></tr>
+    </thead>
     <tbody>
-      <tr class="ref"><td>Same inputs, fresh noise (reference)</td><td class="num">0.095</td><td class="num">0.135</td><td class="num">0.049</td></tr>
-      <tr><td>FM + project</td><td class="num">0.628</td><td class="num">0.797</td><td class="num">0.732</td></tr>
-      <tr><td>FM + snap</td><td class="num">0.272</td><td class="num">0.743</td><td class="num">0.583</td></tr>
-      <tr><td>Face classifier</td><td class="num"><b>0.180</b></td><td class="num">0.451</td><td class="num">0.563</td></tr>
-      <tr><td>Per-constraint classifier</td><td class="num">0.182</td><td class="num">0.455</td><td class="num">0.370</td></tr>
-      <tr><td>Censored mixture</td><td class="num">0.304</td><td class="num">0.645</td><td class="num">0.353</td></tr>
-      <tr><td>Flow on the mixture</td><td class="num">0.329</td><td class="num">0.713</td><td class="num">0.437</td></tr>
-      <tr class="ours"><td><b>LiftFlow, EM lift</b></td><td class="num">0.193</td><td class="num"><b>0.437</b></td><td class="num"><b>0.333</b></td></tr>
-      <tr class="ref sep"><td>Pre-image lift (sees the unfiltered action)</td><td class="num">0.110</td><td class="num">0.366</td><td class="num">0.208</td></tr>
+      <tr class="ref"><td>Fresh draws (reference)</td><td class="num">0.145</td><td class="num">0.004</td><td class="num">0.122</td><td class="num">0.004</td><td class="num">0.098</td><td class="num">0.004</td></tr>
+      <tr><td>FM + project</td><td class="num">0.672</td><td class="num">0.500</td><td class="num">0.845</td><td class="num">0.372</td><td class="num">0.822</td><td class="num">0.600</td></tr>
+      <tr><td>Face classifier</td><td class="num">2.35</td><td class="num">0.995</td><td class="num">4.38</td><td class="num">1.06</td><td class="num">1.40</td><td class="num">0.838</td></tr>
+      <tr><td>Per-constraint classifier</td><td class="num">0.721</td><td class="num">0.516</td><td class="num">0.831</td><td class="num">0.361</td><td class="num">0.933</td><td class="num">0.673</td></tr>
+      <tr><td>Censored mixture</td><td class="num">0.502</td><td class="num">0.277</td><td class="num">0.800</td><td class="num">0.269</td><td class="num">0.685</td><td class="num">0.488</td></tr>
+      <tr><td>Flow on the mixture</td><td class="num">0.596</td><td class="num">0.333</td><td class="num">0.901</td><td class="num">0.304</td><td class="num">0.756</td><td class="num">0.509</td></tr>
+      <tr><td>LiftFlow, random lift</td><td class="num">0.449</td><td class="num">0.263</td><td class="num">0.636</td><td class="num">0.255</td><td class="num">0.725</td><td class="num">0.502</td></tr>
+      <tr class="ours"><td><b>LiftFlow, EM lift</b></td><td class="num"><b>0.420</b></td><td class="num"><b>0.254</b></td><td class="num"><b>0.582</b></td><td class="num"><b>0.241</b></td><td class="num"><b>0.606</b></td><td class="num"><b>0.468</b></td></tr>
+      <tr class="ref sep"><td>Pre-image lift (sees the unfiltered action)</td><td class="num">0.327</td><td class="num">0.209</td><td class="num">0.503</td><td class="num">0.219</td><td class="num">0.477</td><td class="num">0.419</td></tr>
     </tbody>
   </table></div>
-  <p class="caption" style="margin-top:-6px">Held-out steps, mean over 5 seeds. LiftFlow with its EM lift beats the censored mixture, the flow on the mixture and FM + snap on every seed of every task. With few faces (HalfCheetah) it is slightly behind the classifiers in pooled error; on Humanoid the face classifier fails and LiftFlow is the most accurate method that sees only states and actions.</p>
+  <p class="caption" style="margin-top:-6px">Per-input binding-frequency error (Bind.) and active-set MMD on 500 held-out states, lower is better; mean over 5 seeds. Bold: best among methods that see only states and actions. Fresh draws: a second sample of the policy at the same states. LiftFlow with its EM lift beats every baseline on every seed (\(p\le0.007\), paired \(t\)-tests; the MMD of the censored mixture on HalfCheetah: 4 of 5 seeds). With few faces that recur (HalfCheetah, Walker2d), the classifiers match the pooled face frequencies, within 0.02 of LiftFlow, but not the frequencies at each state.</p>
 
   <h3>Robots behind a safety filter</h3>
   <p>We learn the joint velocity of up to 32 robots after a minimally invasive safety filter<cite data-key="ames2019control,wang2017safety"></cite>, from positions, goals and executed velocities only (up to 752 constraints; the active sets of 71% of held-out steps never occur in training). LiftFlow projects every sample onto the safe set, so its policy is collision-free.</p>
+  <p><b>The safety filter.</b> \(N\) robots at positions \(p_i\in\mathbb R^2\) follow \(\dot p_i=u_i\), with Euler steps of \(\Delta t=0.05\) s. Each robot's nominal velocity \(z_i\) points to its goal, at a hidden speed and with a hidden passing side, plus noise. The filter executes the safe joint velocity closest to the nominal one:</p>
+  $$x=\Pi_{P(p)}(z)=\arg\min_{u\in\mathbb R^{2N}}\ \|u-z\|^2\quad\text{s.t.}\quad \begin{cases} |u_{ik}|\le v_{\max} & \text{speed limits}\\ \pm u_{ik}\le 2\,(w\mp p_{ik}) & \text{walls}\\ -2\,(p_i-p_j)^\top(u_i-u_j)\le 2\,\big(\|p_i-p_j\|^2-d^2\big),\ \ i\lt j & \text{pairs}\end{cases}$$
+  <p>with \(v_{\max}=0.5\), walls at \(w\) (1.85 for up to 16 robots) and safety distance \(d=0.3\). The pair constraints are control-barrier conditions: a step with any velocity in \(P(p)\) keeps every pair at least \(d\) apart and every robot inside the walls. So \(P(p)\) is a polytope with \(m=8N+N(N-1)/2\) constraints that moves with the positions. We observe \(y=(p,\text{goals})\) and the executed \(x\), which lies on the face of the constraints that bind, but not \(z\), the hidden speeds and passing sides, or the filter's multipliers.</p>
   <figure class="robots-demo" id="robots-demo">
     <div class="demo">
       <div>
@@ -372,6 +378,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
     </div>
     <p class="caption"><b>The data, in motion.</b> Ground-truth episodes of the benchmark: each robot heads to its goal at a hidden speed and passing side, and the safety filter replaces the joint command by its projection onto the polytope of safe velocities (speed limits, walls, and one constraint per pair of robots). The set of binding constraints changes from step to step and rarely repeats; this pattern, not only the velocity, is what a generative model must reproduce. Robots are drawn as disks of half the safety distance, so touching disks are exactly at the safety distance. Simulated with the paper's code; one sample of each learned policy is shown in the figure below.</p>
   </figure>
+  <p><b>Rolling out a learned policy.</b> Each learned model is a conditional sampler of \(x\) given \(y\), and we use it directly as the policy. At every step, it observes the current positions and goals and <span class="hl">draws one joint velocity from the trained model</span>. LiftFlow integrates its trained flow from Gaussian noise (100 Euler steps) and projects the sample onto \(P(p)\). FM + project does the same with a flow trained on the unlifted velocities, and the censored mixture samples its Gaussian mixture and projects. The robots then move by \(p\leftarrow p+\Delta t\,x\), and the next step conditions on the new positions. No nominal controller, hidden speed or passing side enters the rollout. The truth is the data's controller, run from the same starts and goals with fresh hidden factors.</p>
   <figure class="race-demo breakout" id="race-demo">
     <div class="race-controls controls">
       <div class="seg" role="group" aria-label="Episode" id="race-eps"></div>
@@ -398,7 +405,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
     <img src="figures/robot_scene.svg" alt="Five panels: an episode of 16 coupled robots under the true controller, and the executed velocity at one held-out step in the data, FM + project, the censored mixture and LiftFlow with the EM lift, with binding pair constraints in orange.">
     <p class="caption"><b>16 coupled robots.</b> (a) A circle-swap episode under the true controller. (b)&ndash;(e) The executed velocity at one held-out step in the data and in one sample of each method; orange segments are binding pair constraints (contacts), blue arrows robots at a speed or wall limit.</p>
   </figure>
-  <p>Among methods that see only positions and velocities, the EM lift has the lowest binding-frequency error from 16 robots on, but it beats the censored mixture significantly only with 16 coupled robots. In closed loop it brings the times to goal closer to the true controller's with 8 and 16 independent and 16 coupled robots, and with 32 coupled robots the EM and random lifts bring every robot home in 48&ndash;50% of episodes, against 3% for the mixture.</p>
+  <p>Per input, among methods that see only positions and velocities, the EM lift has the lowest binding-frequency error with coupled robots and is within 0.015 of the flow on the mixture with independent ones; it beats the censored mixture on every seed of every fleet but 8 independent robots. In closed loop it brings the times to goal closer to the true controller's with 8 and 16 independent and 16 coupled robots, and with 32 coupled robots the EM and random lifts bring every robot home in 48&ndash;50% of episodes, against 3% for the mixture.</p>
 </section>
 
 <section>
@@ -408,7 +415,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
       <li><b>Wasserstein accuracy is not face accuracy.</b> A sampler can be arbitrarily close in \(W_2\) and still put a fixed share of its samples on the wrong faces, or on none.</li>
       <li><b>Invert the projection, not a bijection.</b> Projection cells turn data on faces into a law with a density, which any flow can learn; projecting back lands on exact faces.</li>
       <li><b>The lift buys margin.</b> Lifted points sit inside their cells, so the active-set error vanishes with the flow's error.</li>
-      <li><b>No multipliers? Impute them.</b> The EM lift predicts congestion on power grids with 99% unseen active sets better than every considered baseline that sees the same data.</li>
+      <li><b>No multipliers? Impute them.</b> The EM lift matches binding frequencies and active sets at each input better than every considered baseline that sees the same data, on power grids with 99% unseen active sets and on safety-filtered controllers.</li>
     </ol>
   </div>
 </section>
@@ -416,9 +423,9 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
 <section id="limits">
   <h2>Scope and Limitations</h2>
   <ul class="limits">
-    <li><b>Lifting without multipliers is the weak point.</b> With few faces, a face classifier matches or beats LiftFlow; on simplex data, the errors of the random and EM lifts grow with dimension; and the EM lift improves only modestly on the censored mixture it builds on.</li>
+    <li><b>Lifting without multipliers is the weak point.</b> With few faces, a face classifier matches or beats LiftFlow in pooled error (though not per input); on simplex data, the errors of the random and EM lifts grow with dimension; and the EM lift improves only modestly on the censored mixture it builds on.</li>
     <li><b>Per-input accuracy.</b> No method comes close to fresh draws of the data at the same input.</li>
-    <li><b>Cost and scope.</b> Each sample needs one exact projection (44&nbsp;&micro;s for 16 robots), the margin constant may be poor for degenerate polytopes, and nonconvex sets need another retraction.</li>
+    <li><b>Cost and scope.</b> Each sample needs one exact projection (44&nbsp;&micro;s for 16 robots), the margin constant may be poor for degenerate polytopes, and nonconvex sets need another retraction. The method extends to convex sets cut by smooth convex inequalities, such as a norm ball.</li>
   </ul>
 </section>
 

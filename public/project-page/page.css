@@ -74,6 +74,7 @@ pre { background: var(--card); border-radius: 12px; padding: 14px 16px; overflow
 .caption b { color: var(--ink); }
 figure { margin: 36px 0 32px; }
 figure > .caption { max-width: 900px; margin-left: auto; margin-right: auto; }
+main section > p.caption { max-width: 900px; margin-left: auto; margin-right: auto; }
 figure img { width: 100%; display: block; margin: 0 auto; }
 figure.narrow img { max-width: 680px; }
 figure.narrow .caption { max-width: 900px; margin-left: auto; margin-right: auto; }
