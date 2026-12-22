@@ -16,6 +16,7 @@ import { PublicationPageConfig } from '@/types/page';
 import { cn } from '@/lib/utils';
 import { useMessages } from '@/lib/i18n/useMessages';
 import FormattedBibTeXText from './FormattedBibTeXText';
+import { venueLine, pubLinks, PUB_GROUPS } from '@/lib/pubFormat';
 
 interface PublicationsListProps {
     config: PublicationPageConfig;
@@ -185,13 +186,16 @@ export default function PublicationsList({ config, publications, embedded = fals
             </div>
 
             {/* Publications Grid */}
-            <div className="space-y-6">
+            <div className="space-y-10">
                 {filteredPublications.length === 0 ? (
                     <div className="text-center py-12 text-neutral-500">
                         {messages.publications.noResults}
                     </div>
                 ) : (
-                    filteredPublications.map((pub, index) => (
+                    PUB_GROUPS.filter((group) => filteredPublications.some(group.match)).map((group) => (
+                    <section key={group.key} className="space-y-6">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500 border-b border-neutral-200 dark:border-neutral-800 pb-2">{group.title}</h2>
+                    {filteredPublications.filter(group.match).map((pub, index) => (
                         <motion.div
                             key={pub.id}
                             initial={{ opacity: 0, y: 20 }}
@@ -220,7 +224,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                     <p className={`${embedded ? "text-sm" : "text-base"} text-neutral-600 dark:text-neutral-400 mb-2`}>
                                         {pub.authors.map((author, idx) => (
                                             <span key={idx}>
-                                                <span className={`${author.isHighlighted ? 'font-semibold text-accent' : ''} ${author.isCoAuthor ? `underline underline-offset-4 ${author.isHighlighted ? 'decoration-accent' : 'decoration-neutral-400'}` : ''}`}>
+                                                <span className={`${author.isHighlighted ? 'font-bold text-neutral-900 dark:text-neutral-100' : ''} ${author.isCoAuthor ? 'underline underline-offset-4 decoration-neutral-400' : ''}`}>
                                                     {author.name}
                                                 </span>
                                                 {author.isCorresponding && (
@@ -231,7 +235,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                         ))}
                                     </p>
                                     <p className="text-sm font-medium text-neutral-800 dark:text-neutral-600 mb-3">
-                                        {pub.journal || pub.conference} {pub.year}
+                                        {venueLine(pub)}
                                     </p>
 
                                     {pub.description && (
@@ -241,22 +245,23 @@ export default function PublicationsList({ config, publications, embedded = fals
                                     )}
 
                                     <div className="flex flex-wrap gap-2 mt-auto">
-                                        {pub.doi && (
+                                        {pubLinks(pub).map((link) => (
                                             <a
-                                                href={`https://doi.org/${pub.doi}`}
-                                                target="_blank"
+                                                key={link.label}
+                                                href={link.href}
+                                                target={link.href.startsWith('http') ? '_blank' : undefined}
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center px-3 py-1 rounded-md text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white transition-colors"
+                                                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 hover:bg-accent dark:hover:bg-accent dark:hover:text-white transition-colors"
                                             >
-                                                DOI
+                                                {link.label}
                                             </a>
-                                        )}
+                                        ))}
                                         {pub.code && (
                                             <a
                                                 href={pub.code}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center px-3 py-1 rounded-md text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white transition-colors"
+                                                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white transition-colors"
                                             >
                                                 {messages.publications.code}
                                             </a>
@@ -265,7 +270,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                             <button
                                                 onClick={() => setExpandedAbstractId(expandedAbstractId === pub.id ? null : pub.id)}
                                                 className={cn(
-                                                    "inline-flex items-center px-3 py-1 rounded-md text-xs font-medium transition-colors",
+                                                    "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium transition-colors",
                                                     expandedAbstractId === pub.id
                                                         ? "bg-accent text-white"
                                                         : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white"
@@ -279,7 +284,7 @@ export default function PublicationsList({ config, publications, embedded = fals
                                             <button
                                                 onClick={() => setExpandedBibtexId(expandedBibtexId === pub.id ? null : pub.id)}
                                                 className={cn(
-                                                    "inline-flex items-center px-3 py-1 rounded-md text-xs font-medium transition-colors",
+                                                    "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium transition-colors",
                                                     expandedBibtexId === pub.id
                                                         ? "bg-accent text-white"
                                                         : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-accent hover:text-white"
@@ -336,6 +341,8 @@ export default function PublicationsList({ config, publications, embedded = fals
                                 </div>
                             </div>
                         </motion.div>
+                    ))}
+                    </section>
                     ))
                 )}
             </div>

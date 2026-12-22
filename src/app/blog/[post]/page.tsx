@@ -3,14 +3,18 @@ import { Metadata } from 'next';
 import { getPageConfig, getBlogMarkdownContent } from '@/lib/content';
 import BlogPostPage from '@/components/pages/BlogPostPage';
 import { BlogPageConfig } from '@/types/page';
+import { getConfig } from '@/lib/config';
 
 function getBlogConfig(): BlogPageConfig | null {
   return getPageConfig<BlogPageConfig>('blog');
 }
 
 export function generateStaticParams() {
+  // Build posts only while Blog is in the navigation; otherwise emit a placeholder that renders a 404.
+  const listed = getConfig().navigation.some((nav) => nav.target === 'blog');
   const config = getBlogConfig();
-  return (config?.posts || []).map((post) => ({ post: post.slug }));
+  const posts = listed ? (config?.posts || []).map((post) => ({ post: post.slug })) : [];
+  return posts.length ? posts : [{ post: '_none' }];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ post: string }> }): Promise<Metadata> {

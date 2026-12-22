@@ -7,7 +7,7 @@ title = "interconnection-gym"
 subtitle = "A policy simulator for large-load interconnection"
 content = "An open-source simulator for the batch interconnection of large loads such as data centers. Compare allocation rules and fees on network-derived scenarios, with equilibrium analysis."
 tags = ["Power systems", "Game theory", "Open source"]
-image = "/interconnection-gym/figures/teaser.svg"
+image = "/interconnection-gym/figures/thumb.png"
 link = "https://mhaomou.github.io/interconnection-gym/"
 
 [[items]]
@@ -15,7 +15,7 @@ title = "Flow Matching for Parametric VIs"
 subtitle = "Learn the distribution of equilibria, then sample and select for new instances"
 content = "Learn the distribution of solutions of a family of variational inequalities and equilibrium problems, then sample, repair, and select for new instances, with guarantees and an electricity-market game at scale."
 tags = ["Generative models", "Game theory", "Variational inequalities", "Power systems"]
-image = "/fmvi/figures/pipeline_toy.svg"
+image = "/fmvi/figures/thumb.png"
 link = "https://mhaomou.github.io/fmvi/"
 
 [[items]]
@@ -23,5 +23,5 @@ title = "LiftFlow: Landing on the Right Faces"
 subtitle = "Generative samples that land exactly on the right constraint faces"
 content = "Flow matching for data on polytope faces, such as optimal dispatches and safety-filtered actions: lift each point into its face's projection cell, train a flow, and project, so samples land exactly on faces with the data's frequencies."
 tags = ["Generative models", "Optimization", "Power systems", "Robotics"]
-image = "/liftflow/figures/keyidea.svg"
+image = "/liftflow/figures/thumb.png"
 link = "https://mhaomou.github.io/liftflow/"

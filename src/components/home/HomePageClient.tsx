@@ -1,7 +1,7 @@
 'use client';
 
 import Profile from '@/components/home/Profile';
-import PosterShowcase from '@/components/home/PosterShowcase';
+import { ArrowUpRight } from 'lucide-react';
 import About from '@/components/home/About';
 import SelectedPublications from '@/components/home/SelectedPublications';
 import News, { NewsItem } from '@/components/home/News';
@@ -118,6 +118,17 @@ export default function HomePageClient({ dataByLocale, defaultLocale }: HomePage
                         key={section.id}
                         items={section.items || []}
                         title={section.title}
+                        footer={
+                          <p className="flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-400">
+                            <span className="text-xs text-neutral-500 mt-0.5 w-16 flex-shrink-0">Poster</span>
+                            <span>
+                              <a href="/posters/who-gets-connected.pdf" target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline underline-offset-4">
+                                Who Gets Connected? A Classroom Game for Large-Load Interconnection <ArrowUpRight size={14} className="inline -mt-0.5" />
+                              </a>
+                              <span className="text-neutral-500"> (with Junjie Qin, Purdue ECE)</span>
+                            </span>
+                          </p>
+                        }
                       />
                     );
                   case 'projects':
@@ -168,7 +179,6 @@ export default function HomePageClient({ dataByLocale, defaultLocale }: HomePage
               )}
             </section>
           ))}
-          <PosterShowcase />
         </div>
       </div>
     </div>

@@ -15,6 +15,7 @@ export interface SiteConfig {
     title: string;
     institution: string;
     avatar: string;
+    tagline?: string;
   };
   social: {
     email?: string;

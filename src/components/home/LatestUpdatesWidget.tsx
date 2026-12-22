@@ -6,9 +6,10 @@ import { NewsItem } from '@/components/home/News';
 interface LatestUpdatesWidgetProps {
   items: NewsItem[];
   title?: string;
+  footer?: React.ReactNode;
 }
 
-export default function LatestUpdatesWidget({ items, title = 'Latest Updates' }: LatestUpdatesWidgetProps) {
+export default function LatestUpdatesWidget({ items, title = 'Latest Updates', footer }: LatestUpdatesWidgetProps) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 20 }}
@@ -25,6 +26,7 @@ export default function LatestUpdatesWidget({ items, title = 'Latest Updates' }:
           </div>
         ))}
       </div>
+      {footer && <div className="mt-4 pt-3 border-t border-neutral-200 dark:border-neutral-800">{footer}</div>}
     </motion.section>
   );
 }

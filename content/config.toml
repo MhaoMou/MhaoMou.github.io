@@ -9,6 +9,7 @@ name = "Minghao Mou"
 title = "Ph.D. candidate"
 institution = "Purdue ECE"
 avatar = "/bio.jpg"
+tagline = "Optimization, game theory, and generative models for energy systems."
 
 [social]
 email = "mmou@purdue.edu"
@@ -56,15 +57,3 @@ title = "Projects"
 type = "page"
 target = "projects"
 href = "/projects"
-
-[[navigation]]
-title = "Blog"
-type = "page"
-target = "blog"
-href = "/blog"
-
-[[navigation]]
-title = "CV"
-type = "page"
-target = "cv"
-href = "/cv"
