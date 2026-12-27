@@ -1,6 +1,6 @@
 // "Seven million answers": the Eastern full sweep (k = 4, 140 same-hour sentinels) on a map. Data from
 // export_sd_page.py: map_xy.bin (uint16 x, y per bus), map_lines.bin (uint16 x1, y1, x2, y2 per substation pair),
-// map_val.bin / map_stat.bin (uint8 per bus x 20 hours, every 5th load rank), detail.bin (float32 V[100], U[100],
+// map_states.json (state borders, us-atlas), all in one Albers equal-area frame; map_val.bin / map_stat.bin (uint8 per bus x 20 hours, every 5th load rank), detail.bin (float32 V[100], U[100],
 // R[4][100] for one seeded random bus per group) + detail.json. Hover a bus to find the nearest drill-down bus.
 (function () {
   "use strict";
@@ -14,7 +14,7 @@
   const pct = (x, d = 1) => fmt(100 * x, d) + "%";
 
   const canvas = $("map-canvas"), chart = $("map-detail"), out = $("map-readout");
-  let M = null, XY, LN, VAL, STAT, DET = null, DJ = null, nb = 0, H = 20;
+  let M = null, XY, LN, ST, VAL, STAT, DET = null, DJ = null, nb = 0, H = 20;
   let hi = 10, mode = "err", sel = -1, hov = -1, base = null, W = 0, Hh = 0, scale = 1, dpr = 1;
   let zm = 1, ox = 0, oy = 0;                         // view: screen = zm * map + (ox, oy), in CSS px
   const detRow = new Map();                          // bus row -> index in detail
@@ -31,7 +31,7 @@
   function resize() {
     const w = canvas.parentElement.clientWidth;
     dpr = window.devicePixelRatio || 1;
-    W = w; Hh = Math.round(w * 50583 / 65535) + 4; scale = (w - 8) / 65535;
+    W = w; Hh = Math.round(w * M.map_h / 65535) + 4; scale = (w - 8) / 65535;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(Hh * dpr);
     canvas.style.height = Hh + "px";
     base = null; clampView();
@@ -74,6 +74,9 @@
       for (let i = 0; i < nb; i++) if (!(STAT[i * H + hi] & 8)) dot(i, C.light, r);
       for (let i = 0; i < nb; i++) if (STAT[i * H + hi] & 8) dot(i, C.red, r + 0.9);
     }
+    g.strokeStyle = "rgba(40,40,40,.55)"; g.lineWidth = 0.8; g.lineJoin = "round"; g.beginPath();   // state borders, above the buses
+    for (const a of ST) for (let k = 0; k < a.length; k += 2) k ? g.lineTo(mx_(a[k]), my_(a[k + 1])) : g.moveTo(mx_(a[0]), my_(a[1]));
+    g.stroke();
     for (const [i, col] of [[hov, C.muted], [sel, "#000"]]) {
       if (i < 0) continue;
       g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath(); g.arc(px(i), py(i), 7, 0, 2 * Math.PI); g.stroke();
@@ -191,10 +194,10 @@
 
   async function init() {
     const get = f => fetch("data/" + f).then(r => { if (!r.ok) throw new Error(f); return r; });
-    const [m, xy, ln, v, s, dj] = await Promise.all([get("meta.json").then(r => r.json()), get("map_xy.bin").then(r => r.arrayBuffer()),
+    const [m, xy, ln, v, s, dj, st] = await Promise.all([get("meta.json").then(r => r.json()), get("map_xy.bin").then(r => r.arrayBuffer()),
       get("map_lines.bin").then(r => r.arrayBuffer()), get("map_val.bin").then(r => r.arrayBuffer()), get("map_stat.bin").then(r => r.arrayBuffer()),
-      get("detail.json").then(r => r.json())]);
-    M = m; XY = new Uint16Array(xy); LN = new Uint16Array(ln); VAL = new Uint8Array(v); STAT = new Uint8Array(s); nb = M.n_bus; H = M.map_hours.length;
+      get("detail.json").then(r => r.json()), get("map_states.json").then(r => r.json())]);
+    M = m; ST = st; XY = new Uint16Array(xy); LN = new Uint16Array(ln); VAL = new Uint8Array(v); STAT = new Uint8Array(s); nb = M.n_bus; H = M.map_hours.length;
     DJ = dj; DJ.rows.forEach((r, k) => detRow.set(r, k));
     $("map-hour").max = H - 1; $("map-hour").value = hi;
     resize(); bind(); legend(); readout(); draw();

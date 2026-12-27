@@ -59,7 +59,7 @@ tr.ours td.best { background: var(--light); }
 #map-canvas, #race-canvas { width: 100%; display: block; }
 #map-canvas { cursor: pointer; }
 .map-wrap { position: relative; }
-.map-zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+.map-zoom { position: absolute; bottom: 12px; right: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 1; }
 .map-zoom button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #1a1a1a; font-family: "Google Sans Flex", "Google Sans", system-ui, sans-serif; font-size: 20px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .map-zoom button i { font-size: 14px; }
 .map-zoom button:hover:not(:disabled) { background: #f4f4f1; }
@@ -132,19 +132,20 @@ tr.ours td.best { background: var(--light); }
 
   <figure class="anim breakout" id="race-demo">
     <div class="demo">
-      <div><canvas id="race-canvas" role="img" aria-label="Grid of 50 buses by 100 hours filling in as the dictionary of one group is built"></canvas></div>
+      <div><canvas id="race-canvas" role="img" aria-label="Grid of 50 buses by 100 hours filling in: first the dictionary solves bus by bus, then sentinels and scan hour by hour"></canvas></div>
       <div class="controls">
         <div class="play-row"><button type="button" class="act" id="race-play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
           <button type="button" class="act ghost" id="race-end">Skip to end</button>
           <button type="button" class="act ghost" id="race-reset">Reset</button>
           <span class="clock" id="race-clock"></span></div>
-        <input id="race-t" type="range" min="0" max="62000" step="10" value="0" aria-label="CPU time">
+        <div class="panel-t" id="race-phase"></div>
+        <input id="race-t" type="range" min="0" max="1" step="0.001" value="0" aria-label="Replay position">
         <div id="race-bars" style="margin-top:12px"></div>
         <div class="readout" id="race-readout" aria-live="polite"></div>
         <div class="legend"><span class="it"><span class="sq" style="background:#1F4E79"></span>exact solve</span> <span class="it"><span class="sq" style="background:#fff;border:1.5px solid #1F4E79"></span>sentinel</span> <span class="it"><span class="sq" style="background:#BDD7EE"></span>scan within \(\tau\)</span> <span class="it"><span class="sq" style="background:#E69F00"></span>within 1%</span> <span class="it"><span class="sq" style="background:#C0392B"></span>beyond 1%</span> <span class="it"><span class="sq" style="background:#f2f2f2"></span>not answered yet</span></div>
       </div>
     </div>
-    <p class="caption"><b>One pass over a group.</b> The 50 buses of one Eastern group (the group of median accuracy, 97.8% within \(\tau\)) at the 100 hours, replayed with the measured one-thread solve times of the full sweep. Bus by bus, the shared LP solves the anchor hour, warm-started from the previous bus, then the three hours where the bus's columns disagree most, then the bus's sentinels. After its first solve, a bus's whole row is answered by the scan; colors are the scan's error against the exact value. In this group, 83.1% of queries are within \(\tau\) after the anchors alone, then 89.7%, 96.9%, and 97.8% after four solves per bus. Warm-sweep and cold-solve progress is projected from their mean time per query in the table below (12.4&nbsp;s and 131.5&nbsp;s). This group cost 3.8 CPU-hours, more than the mean group (2.9).</p>
+    <p class="caption"><b>One pass over a group.</b> The 50 buses of one Eastern group (the group of median accuracy, 97.8% within \(\tau\)) at the 100 hours, replayed with the measured one-thread solve times of the full sweep. <em>Pass 1, bus by bus:</em> the shared LP solves the bus's anchor hour (load rank 1), warm-started from the previous bus's anchor, then, one at a time, the three hours where the bus's stored columns disagree most; then it moves to the next bus. <em>Pass 2, hour by hour:</em> the hour's sentinels are solved exactly, and the scan answers every other bus. The 140 sentinels of an hour are drawn from all 70,046 buses, so only 11 of the 14,000 fall in this group. Colors are the scan's error against the exact value. Scanning with only the first \(k=1,2,3,4\) solves per bus puts 83.1%, 89.7%, 96.9%, and 97.8% of this group's queries within \(\tau\). The replay follows the order of the algorithm; pass 2 is slowed down to be visible, and our run solved each sentinel right after its bus's dictionary, which changes no draw. Warm-sweep and cold-solve progress is projected from their mean time per query in the table below (12.4&nbsp;s and 131.5&nbsp;s). This group cost 3.8 CPU-hours, more than the mean group (2.9).</p>
   </figure>
 </section>
 
@@ -245,7 +246,7 @@ tr.ours td.best { background: var(--light); }
         <div class="legend"><span class="it"><span class="sw" style="border-top:3px solid #9a9a9a"></span>value \(V\)</span> <span class="it"><span class="sw" style="border-top:2px solid #E69F00"></span>scan \(U\)</span> <span class="it"><span class="sw" style="border-top:1.5px dashed #1F4E79"></span>stored columns</span> <span class="it"><span class="dot-d"></span>solve</span> <span class="it"><span class="sq" style="background:#fff;border:1.5px solid #C0392B"></span>sentinel</span></div>
       </div>
     </div>
-    <p class="caption"><b>Seven million answers on a map.</b> Every bus of the Eastern Interconnection at one of 20 of the 100 hours (every fifth by load), placed at its substation, from the full sweep in the table. <em>Scan error</em> colors the upper bound's error; <em>lower-bound misses</em> marks where \(V&lt;L\) for the hour's sentinel draw, the misses the PAC guarantee allows. Zoom with + and &minus; and drag to pan. Click a bus to see one bus of its group (1,401 drill-down buses, one per group): its value over the 100 hours, its four stored columns' ratios, and their minimum, the scan, which is exact on every hour whose piece contains a solve.</p>
+    <p class="caption"><b>Seven million answers on a map.</b> Every bus of the Eastern Interconnection test system at one of 20 of the 100 hours (every fifth by load), from the full sweep in the table. Buses sit at their substations' coordinates in the data set; the network is synthetic, so these are not real substations. The Eastern Interconnection leaves out most of Texas and the West. <em>Scan error</em> colors the upper bound's error; <em>lower-bound misses</em> marks where \(V&lt;L\) for the hour's sentinel draw, the misses the PAC guarantee allows. Zoom with + and &minus; and drag to pan. Click a bus to see one bus of its group (1,401 drill-down buses, one per group): its value over the 100 hours, its four stored columns' ratios, and their minimum, the scan, which is exact on every hour whose piece contains a solve.</p>
   </figure>
   <figure class="small">
     <img src="figures/budget.svg" alt="Left: within-tau rate of the full sweep against median cumulative solve time per bus for k equal to one to four solves. Right: expected coverage of the lower bound per held-out hour, under past-hour and same-hour calibration, with per-hour within-tau bars.">

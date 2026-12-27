@@ -1,8 +1,8 @@
 // "One pass over a group": group.json is one group of the Eastern full sweep (50 buses x 100 hours, the group of median
-// accuracy). The sweep visits buses in order: chained anchor at load rank 1, then three disagreement-selected solves,
-// then the bus's sentinel solves; measured runtimes (one thread). After its first solve, a bus's whole row is answered
-// by the scan; the color is its error against the exact value. Baselines: mean seconds per query from the results
-// table (warm sweep 12.4 s, cold dual simplex 131.5 s), so their progress is a projection.
+// accuracy), in the order of Algorithm 1. Pass 1, bus by bus: chained anchor at load rank 1, then three disagreement-
+// selected solves. Pass 2, hour by hour: the hour's sentinels, then the scan. Runtimes are measured (one thread; the run
+// itself solved each sentinel right after its bus's dictionary). Colors: scan error against the exact value. Baselines:
+// mean seconds per query from the results table (warm sweep 12.4 s, cold dual simplex 131.5 s), so they are projections.
 (function () {
   "use strict";
   const root = document.getElementById("race-demo");
@@ -14,27 +14,41 @@
   const canvas = $("race-canvas");
   let G = null, events = [], T_END = 0, t = 0, playing = false, last = 0, nb = 50, NH = 100;
 
+  // Replay position p in [0, 1]: pass 1 on [0, P1], linear in CPU time; pass 2 on [P1, P2], hour by hour (hours with a
+  // sentinel of this group get more of it); then the baselines alone, linear in CPU time.
+  const P1 = 0.55, P2 = 0.85, SCAN = 0.35e-3;
+  let p = 0, T1 = 0, T_MAX = 0, cols = [];
   function build() {
-    // event list: {t0, t1, bus, hour, kind: 'solve'|'sent', s: column index}
-    let clock = 0;
-    const sentOf = Array.from({ length: nb }, () => []);
-    G.sent_solves.forEach(([b, h, rt]) => sentOf[b].push([h, rt]));
-    for (let b = 0; b < nb; b++) {
-      for (let s = 0; s < 4; s++) { const rt = G.runtime[b][s]; events.push({ t0: clock, t1: clock + rt, b, h: G.hours[b][s], kind: "solve", s }); clock += rt; }
-      for (const [h, rt] of sentOf[b]) { events.push({ t0: clock, t1: clock + rt, b, h, kind: "sent" }); clock += rt; }
+    for (let b = 0; b < nb; b++) for (let s = 0; s < 4; s++) {
+      const rt = G.runtime[b][s]; events.push({ t0: T1, t1: T1 + rt, b, h: G.hours[b][s], kind: "solve", s }); T1 += rt;
     }
-    T_END = clock;
-    $("race-t").max = Math.ceil(NH * nb * WARM);
+    const sentOf = Array.from({ length: NH }, () => []);
+    G.sent_solves.forEach(([b, h, rt]) => sentOf[h].push([b, rt]));
+    let clock = T1, w = 0;
+    for (let h = 0; h < NH; h++) {
+      const c = { t0: clock, w0: w, sent: sentOf[h] };
+      for (const [b, rt] of sentOf[h]) { events.push({ t0: clock, t1: clock + rt, b, h, kind: "sent" }); clock += rt; }
+      c.ts = clock; clock += nb * SCAN; c.t1 = clock; w += sentOf[h].length ? 6 : 1; c.w1 = w; cols.push(c);
+    }
+    cols.forEach(c => { c.p0 = P1 + (P2 - P1) * c.w0 / w; c.p1 = P1 + (P2 - P1) * c.w1 / w; });
+    T_END = clock; T_MAX = NH * nb * WARM;
   }
 
-  // state at time t: number of columns per bus, sentinel cells done, current event
-  function state(t) {
-    const k = new Array(nb).fill(0), sent = new Set(); let cur = null;
+  // state at position p: CPU time, stored columns per bus, hours scanned, sentinels done, current event, current hour
+  function state(p) {
+    const k = new Array(nb).fill(0), sent = new Set(); let cur = null, scanned = 0, hour = -1;
+    if (p < P1) t = T1 * p / P1;
+    else if (p < P2) {
+      hour = cols.findIndex(c => p < c.p1); if (hour < 0) hour = NH - 1;
+      const c = cols[hour], f = Math.max(0, (p - c.p0) / (c.p1 - c.p0));
+      scanned = hour; t = c.sent.length ? c.t0 + (c.ts - c.t0) * Math.min(1, f / 0.8) : c.t0;
+      if (c.sent.length && f < 0.8) cur = { b: c.sent[Math.floor(f / 0.8 * c.sent.length)][0], h: hour, kind: "sent" };
+    } else { t = T_END + (T_MAX - T_END) * (p - P2) / (1 - P2); scanned = NH; }
     for (const e of events) {
-      if (e.t1 <= t) { if (e.kind === "solve") k[e.b] = e.s + 1; else sent.add(e.b * NH + e.h); }
-      else if (e.t0 <= t) cur = e;
+      if (e.kind === "solve") { if (p >= P1 || e.t1 <= t) k[e.b] = e.s + 1; else if (e.t0 <= t) cur = e; }
+      else if (p >= P1 && (e.h < scanned || (e.h === hour && !cur))) sent.add(e.b * NH + e.h);
     }
-    return { k, sent, cur };
+    return { k, sent, cur, scanned, hour };
   }
   function err(b, h, k) {
     let u = Infinity; for (let s = 0; s < k; s++) u = Math.min(u, G.R[b][s][h]);
@@ -55,15 +69,16 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, canvas.height / dpr);
     const gap = cell > 6 ? 1 : 0.5;
     const solvedAt = new Map();
-    events.forEach(e => { if (e.kind === "solve" && e.t1 <= t) solvedAt.set(e.b * NH + e.h, 1); });
+    events.forEach(e => { if (e.kind === "solve" && e.s < S.k[e.b]) solvedAt.set(e.b * NH + e.h, 1); });
     for (let b = 0; b < nb; b++) for (let h = 0; h < NH; h++) {
       const x = PL + h * cell, y = PT + b * cell, key = b * NH + h;
       let col = C.empty;
       if (solvedAt.has(key)) col = C.dark;
-      else if (S.k[b] > 0) { const e = err(b, h, S.k[b]); col = e <= TAU ? C.light : e <= 1e-2 ? C.orange : C.red; }
+      else if (h < S.scanned) { const e = err(b, h, S.k[b]); col = e <= TAU ? C.light : e <= 1e-2 ? C.orange : C.red; }
       g.fillStyle = col; g.fillRect(x, y, cell - gap, cell - gap);
       if (S.sent.has(key) && !solvedAt.has(key)) { g.strokeStyle = C.dark; g.lineWidth = 1.5; g.strokeRect(x + 0.75, y + 0.75, cell - gap - 1.5, cell - gap - 1.5); }
     }
+    if (S.hour >= 0) { g.strokeStyle = C.dark; g.lineWidth = 1.5; g.strokeRect(PL + S.hour * cell - 1.5, PT - 2, cell + 2, nb * cell + 3); }
     if (S.cur) {
       const x = PL + S.cur.h * cell, y = PT + S.cur.b * cell, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 120);
       g.strokeStyle = S.cur.kind === "sent" ? C.red : C.orange; g.lineWidth = 2 + pulse;
@@ -77,36 +92,45 @@
   }
 
   // ---------- counters
+  function sentText(h) {
+    const a = cols[h].sent, names = a.map(([b]) => b + 1).join(" and "), known = a.every(([b]) => G.hours[b].includes(h));
+    return (a.length > 1 ? `buses ${names} are among` : `bus ${names} is one of`) + ` the hour's 140 sentinels, ${known ? "already solved in pass 1" : "solved exactly"}`;
+  }
   const hm = s => s < 3600 ? `${fmt(s / 60, 0)} min` : `${fmt(s / 3600, 1)} h`;
   function bars(S) {
     const Q = nb * NH;
-    let ans = 0, within = 0;
-    for (let b = 0; b < nb; b++) if (S.k[b] > 0) { ans += NH; for (let h = 0; h < NH; h++) if (err(b, h, S.k[b]) <= TAU) within++; }
+    const nsol = S.k.reduce((a, v) => a + v, 0);
+    let ans = 0, within = 0;                             // answered: exact solves, then every bus of a scanned hour
+    for (let b = 0; b < nb; b++) for (let h = 0; h < NH; h++) {
+      if (h < S.scanned) { ans++; if (err(b, h, 4) <= TAU) within++; }
+      else if (G.hours[b].indexOf(h) >= 0 && G.hours[b].indexOf(h) < S.k[b] || S.sent.has(b * NH + h)) { ans++; within++; }
+    }
     const warm = Math.min(Q, Math.floor(t / WARM)), cold = Math.min(Q, Math.floor(t / COLD));
     const row = (name, cls, a, w, note) => `<div class="rc-row ${cls}"><span class="rc-name">${name}</span><span class="rc-track">` +
       (w !== null ? `<span class="rc-bar exact" style="width:${(100 * w / Q).toFixed(2)}%"></span><span class="rc-bar approx" style="width:${(100 * (a - w) / Q).toFixed(2)}%"></span>` :
         `<span class="rc-bar exact" style="width:${(100 * a / Q).toFixed(2)}%"></span>`) +
       `</span><span class="rc-num">${a.toLocaleString("en-US")}</span><span class="rc-note">${note}</span></div>`;
-    const done = t >= T_END;
+    const done = p >= P2;
     $("race-bars").innerHTML = `<div class="rc-row rc-head"><span></span><span>queries answered of ${Q.toLocaleString("en-US")}</span><span></span><span></span></div>` +
-      row("Ours", "ours", ans, within, done ? `done at ${hm(T_END)}` : `${S.k.filter(v => v > 0).length} of 50 buses`) +
+      row("Ours", "ours", ans, within, done ? `done at ${hm(T_END)}` : p < P1 ? `${S.k.filter(v => v === 4).length} of 50 buses built` : `${S.scanned} of 100 hours scanned`) +
       row("Warm sweep", "", warm, null, warm >= Q ? `done at ${hm(Q * WARM)}` : `needs ${hm(Q * WARM)}`) +
       row("Cold solves", "", cold, null, `needs ${hm(Q * COLD)}`);
     $("race-clock").textContent = "CPU time " + hm(t);
-    const nsol = events.filter(e => e.t1 <= t).length;
+    $("race-phase").innerHTML = done ? "<b>Done.</b> The baselines keep solving." : p < P1 ? "<b>Pass 1:</b> build the dictionaries, bus by bus" : "<b>Pass 2:</b> sentinels and scan, hour by hour";
+    const c = S.cur;
     $("race-readout").innerHTML = done
-      ? `Ours answered all 5,000 queries with ${events.length} exact solves in <b>${hm(T_END)}</b> of CPU time; <b>${(100 * within / Q).toFixed(1)}%</b> of the upper bounds are within \u03c4. ` +
-        `At this time the warm sweep has answered <b>${warm.toLocaleString("en-US")}</b> exactly and needs ${fmt(Q * WARM / T_END, 1)}\u00d7 longer for all of them.`
-      : `${nsol} exact solves so far; the scan answers every other query of a bus in ${fmt(0.35 * NH, 0)} ms once the bus has a column.`;
+      ? `Ours answered all 5,000 queries with ${events.filter(e => e.t1 > e.t0).length} exact solves in <b>${hm(T_END)}</b> of CPU time; <b>${(100 * within / Q).toFixed(1)}%</b> of the upper bounds are within \u03c4. ` +
+        `By then the warm sweep had answered <b>${Math.floor(T_END / WARM).toLocaleString("en-US")}</b> exactly; it needs ${fmt(Q * WARM / T_END, 1)}\u00d7 longer for all of them.`
+      : p < P1 ? (c ? `Bus ${c.b + 1}, solve ${c.s + 1} of 4: ${c.s === 0 ? `the anchor hour, ${c.b === 0 ? "cold" : "warm from the previous bus's anchor"}` : `load rank ${c.h + 1}, where its stored columns disagree most`}. ${nsol} exact solves so far.` : `${nsol} exact solves so far.`)
+      : `Hour of load rank ${S.hour + 1}: ${cols[S.hour].sent.length ? `${sentText(S.hour)}; then the scan` : "none of the hour's 140 sentinels is in this group; the scan"} answers the other buses at 0.35 ms each.`;
   }
 
-  function render() { const S = state(t); drawGrid(S); bars(S); $("race-t").value = t; }
+  function render() { const S = state(p); drawGrid(S); bars(S); $("race-t").value = p; }
   function frame(now) {
     if (!playing) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    const rate = t < T_END ? T_END / 16 : T_END / 4;       // ours in ~16 s, then faster toward the warm sweep's end
-    t = Math.min(+$("race-t").max, t + rate * dt);
-    if (t >= +$("race-t").max) setPlay(false);
+    p = Math.min(1, p + dt * (p < P1 ? P1 / 18 : p < P2 ? (P2 - P1) / 12 : (1 - P2) / 4));   // 18 s, 12 s, 4 s
+    if (p >= 1) setPlay(false);
     render();
     if (playing) requestAnimationFrame(frame);
   }
@@ -117,10 +141,10 @@
   async function init() {
     G = await fetch("data/group.json").then(r => r.json());
     build(); resize(); render();
-    $("race-play").addEventListener("click", () => { if (!playing && t >= +$("race-t").max) t = 0; setPlay(!playing); });
-    $("race-reset").addEventListener("click", () => { setPlay(false); t = 0; render(); });
-    $("race-end").addEventListener("click", () => { setPlay(false); t = T_END; render(); });
-    $("race-t").addEventListener("input", e => { setPlay(false); t = +e.target.value; render(); });
+    $("race-play").addEventListener("click", () => { if (!playing && p >= 1) p = 0; setPlay(!playing); });
+    $("race-reset").addEventListener("click", () => { setPlay(false); p = 0; render(); });
+    $("race-end").addEventListener("click", () => { setPlay(false); p = P2; render(); });
+    $("race-t").addEventListener("input", e => { setPlay(false); p = +e.target.value; render(); });
     let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { resize(); render(); }, 120); });
   }
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); init(); } }, { rootMargin: "300px" });
