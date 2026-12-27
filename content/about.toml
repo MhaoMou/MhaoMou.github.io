@@ -20,7 +20,7 @@ id = "featured_projects"
 type = "projects"
 title = "Featured Projects"
 source = "projects.toml"
-limit = 3
+limit = 4
 
 [[sections]]
 id = "featured_publications"

@@ -25,3 +25,11 @@ content = "Flow matching for data on polytope faces, such as optimal dispatches 
 tags = ["Generative models", "Optimization", "Power systems", "Robotics"]
 image = "/liftflow/figures/thumb.png"
 link = "https://mhaomou.github.io/liftflow/"
+
+[[items]]
+title = "Millions of Large-Scale LPs in One Pass"
+subtitle = "Solve a few linear programs of the workload, bound the rest"
+content = "Answer every linear program of a large parametric family from a few stored solutions, with calibrated value bounds: 7 million hosting-capacity LPs of the U.S. Eastern Interconnection test system, 96% within 0.1% of optimal, at 64x fewer CPU-hours than cold solves."
+tags = ["Optimization", "Linear programming", "Power systems", "Machine learning"]
+image = "/solution-dictionaries/figures/thumb.png"
+link = "https://mhaomou.github.io/solution-dictionaries/"

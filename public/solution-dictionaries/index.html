@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Answering Millions of Large-Scale LPs in One Pass with Value Bounds</title>
+<meta name="description" content="A ratio scan over a few stored optimizers bounds the optimal value of every LP in a large parametric family from above, and a few random exact solves per batch calibrate a lower bound. 7 million hosting-capacity LPs of the U.S. Eastern Interconnection, 96% within 0.1%, at 64x fewer CPU-hours than cold solves.">
+<meta property="og:title" content="Answering Millions of Large-Scale Linear Programs in One Pass with Value Bounds">
+<meta property="og:description" content="Solve a few LPs of the workload, scan the rest: 7 million hosting-capacity LPs of the U.S. Eastern Interconnection, 96% within 0.1%, at 64x fewer CPU-hours than cold solves.">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<link rel="stylesheet" href="/project-page/page.css">
+<style>
+/* paper palette (figures: tzdark, tzlight, tzred, tzredlight, tzorange) */
+:root { --dark: #1F4E79; --light: #BDD7EE; --red: #C0392B; --redL: #F4D6D2; --orange: #E69F00; }
+figure.mid img { max-width: 960px; }
+figure.small img { max-width: 620px; }
+th, td { padding: 6px 9px; }
+td.best { background: var(--light); }
+td.second { background: #e5eff8; }
+tr.ours td.best { background: var(--light); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 10px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px; text-align: center; }
+.stat .v { font-size: 30px; font-weight: 700; color: var(--dark); line-height: 1.1; }
+.stat .k { font-size: 15.5px; color: var(--muted); line-height: 1.35; margin-top: 4px; }
+@media (max-width: 760px) { .demo { grid-template-columns: 1fr; gap: 8px; } .stats { grid-template-columns: 1fr 1fr; } }
+.demo { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; align-items: start; margin: 12px 0 8px; }
+.demo svg { width: 100%; height: auto; display: block; cursor: crosshair; }
+.demo svg text { font-family: "Latin Modern Roman", Georgia, serif; fill: #4a4a4a; font-size: 13px; }
+.controls button.act { font: inherit; font-size: 17px; border: 1px solid var(--dark); background: var(--dark); color: #fff; border-radius: 999px; padding: 5px 14px; margin: 4px 6px 4px 0; cursor: pointer; }
+.controls button.act.ghost { background: #fff; color: var(--dark); }
+.controls label { display: block; font-size: 18px; margin: 10px 0 2px; }
+.readout { margin-top: 12px; font-size: 17.5px; line-height: 1.5; }
+.readout .bad { color: var(--red); font-weight: 700; }
+.readout .good { color: var(--dark); font-weight: 700; }
+.dot-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1F4E79; vertical-align: middle; margin-right: 4px; }
+.legend { font-size: 15.5px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+.sw { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin: 0 4px 0 2px; }
+/* animated figures */
+.controls .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.controls .seg button { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 3px 12px; cursor: pointer; color: var(--fg); }
+.controls .seg button.on { background: var(--dark); border-color: var(--dark); color: #fff; }
+.controls input[type=range] { width: 100%; accent-color: var(--dark); }
+.legend .it { white-space: nowrap; margin-right: 12px; }
+.legend .sq { display: inline-block; width: 11px; height: 11px; vertical-align: middle; margin-right: 4px; }
+.readout .muted { color: var(--soft); font-size: 16px; }
+.anim svg text { font-family: "Latin Modern Roman", Georgia, serif; fill: #4a4a4a; }
+.anim svg text.tick { font-size: 13px; }
+.anim svg text.ax { font-size: 17px; fill: var(--muted); }
+.anim .panel-t { font-size: 16px; margin: 14px 0 2px; line-height: 1.45; }
+.anim .hint { font-size: 15.5px; color: var(--soft); text-align: center; margin: 4px 0 0; }
+.anim .play-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.anim .clock { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+#map-canvas, #race-canvas { width: 100%; display: block; }
+#map-canvas { cursor: pointer; }
+.map-wrap { position: relative; }
+.map-zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+.map-zoom button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #1a1a1a; font-family: "Google Sans Flex", "Google Sans", system-ui, sans-serif; font-size: 20px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.map-zoom button i { font-size: 14px; }
+.map-zoom button:hover:not(:disabled) { background: #f4f4f1; }
+.map-zoom button:disabled { color: #bbb; cursor: default; }
+.map-ramp { position: relative; height: 10px; margin: 4px 0 20px; border-radius: 2px; }
+.map-ramp span { position: absolute; top: 12px; transform: translateX(-50%); font-size: 13px; }
+#simp-demo .hint button.link { font: inherit; color: var(--dark); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+#simp-svg { touch-action: none; cursor: grab; outline: none; }
+#simp-svg.dragging { cursor: grabbing; }
+#simp-svg .hit { cursor: crosshair; }
+#simp-svg .hit:hover { stroke: var(--dark); stroke-width: 1.6; }
+.rc-row { display: grid; grid-template-columns: 104px 1fr 56px 132px; gap: 8px; align-items: center; margin: 5px 0; font-size: 16px; }
+.rc-row.rc-head { color: var(--soft); font-style: italic; font-size: 15px; margin-bottom: 0; }
+.rc-row.ours .rc-name { font-weight: 700; color: var(--dark); }
+.rc-track { height: 13px; background: var(--grayL); border-radius: 3px; overflow: hidden; display: flex; }
+.rc-bar { display: block; height: 100%; }
+.rc-bar.exact { background: #9a9a9a; }
+.rc-row.ours .rc-bar.exact { background: var(--dark); }
+.rc-bar.approx { background: var(--orange); }
+.rc-num { text-align: right; font-variant-numeric: tabular-nums; }
+.rc-note { color: var(--soft); font-size: 14.5px; }
+</style>
+</head>
+<body>
+
+<header class="container title-block">
+  <h1 class="title">Answering Millions of Large-Scale Linear Programs<br>in One Pass with Value Bounds</h1>
+  <p class="subtitle">Solve a few LPs of the workload, scan the rest: upper bounds from stored optimizers, lower bounds from random sentinels</p>
+  <p class="authors"><a href="/">Minghao Mou</a></p>
+  <p class="affil">Elmore Family School of Electrical and Computer Engineering, Purdue University</p>
+  <nav class="links" aria-label="Project links">
+    <span class="soon" title="Preprint coming soon"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Paper (soon)</span>
+    <span class="soon" title="Code will be released with the preprint"><i class="fa-brands fa-github" aria-hidden="true"></i>Code (soon)</span>
+    <a href="#demo"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>Try It</a>
+    <a href="#bibtex"><i class="fa-solid fa-quote-right" aria-hidden="true"></i>BibTeX</a>
+  </nav>
+</header>
+
+<div class="container wide teaser">
+  <img src="figures/construction.svg" style="max-width:900px;margin:0 auto" alt="Left: the workload grid of normalizations (rows) and objectives (columns); each normalization is solved at the anchor objective and a few coverage objectives, groups of normalizations share one solver model, and all other cells are answered by the ratio scan. Right: one disagreement step on a one-dimensional slice of objectives: the scan, the minimum of the stored predictions, leaves a gap on an unsolved piece, and candidate objectives are scored by how much the stored columns disagree about the change in value.">
+  <p class="caption"><b>Building the dictionary.</b> (a) On the workload grid of normalizations \(a_i\) (rows, e.g., buses) and objectives \(c_t\) (columns, e.g., hours), each normalization is solved at a reference objective \(c_{t_0}\) (dark), then at a few coverage objectives (orange); white cells are answered by the ratio scan. Each group of normalizations shares one LP loaded in the exact solver, edited in place, so every solve after the first is warm. (b) One disagreement step: the scan, the minimum of the stored predictions \(f_1,f_2\) (dashed), leaves a gap (red) on an unsolved piece of the value \(V\) (grey). At a candidate \(c_t\), \(\Delta_1\) and \(\Delta_2\) are the changes the two columns predict from \(c^{(w)}\); their spread scores \(c_t\), and the highest score is solved next.</p>
+</div>
+
+<main class="container">
+
+<section>
+  <h2>Overview</h2>
+  <p>Planning studies often need the optimal value of <em>every</em> linear program in a large parametric family: how much additional load each bus of a power grid can serve at each hour (<span class="hl">hosting capacity</span><cite data-key="gu2025flexible,ren2026vrt"></cite>), or how much traffic a network can route under many demand patterns<cite data-key="smith1994sndlib"></cite>. Solving one such LP is routine; solving all of them is not. Hosting capacity on the U.S. Eastern Interconnection over a hundred high-load hours defines millions of LPs with hundreds of thousands of variables each, and an exact sweep costs 3 CPU-years with warm starts and 29 without. Solvers and learning-to-optimize methods speed up each <em>solve</em>, and still run a solver on every query.</p>
+  <p>We instead compress the <span class="hl">workload</span>, the set of LPs whose values are required. The LPs ask how far a right-hand side of constraints can move along a direction while staying feasible (hosting capacity, network throughput, and, after reformulation, any LP family varying only the right-hand side). Their duals share one polyhedral cone, so every optimizer computed for one query bounds the value of all the others.</p>
+  <div class="stats">
+    <div class="stat"><div class="v">7.0M</div><div class="k">hosting-capacity LPs of the U.S. Eastern Interconnection</div></div>
+    <div class="stat"><div class="v">96.3%</div><div class="k">of upper bounds within \(\tau=0.1\%\) of the value</div></div>
+    <div class="stat"><div class="v">64&times;</div><div class="k">fewer CPU-hours than cold solves (6.0&times; fewer than a warm-started exact sweep)</div></div>
+    <div class="stat"><div class="v">0.35&nbsp;ms</div><div class="k">per query once built, \(3.5\times10^4\times\) faster than a warm-started solve</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <div class="note-box"><p><span class="hl">One shared cone.</span> A <em>margin LP</em> \(\max\{\gamma:\ Ax+\gamma a\le c,\ \gamma\ge0\}\) asks how far the right-hand side \(c\) can move along \(-a\). Its dual is
+  $$V(a,c)=\min_{z\in\mathcal K}\{c^\top z:\ a^\top z\ge 1\},\qquad \mathcal K=\{z\ge0:\ A^\top z=0\}.$$
+  Across a workload only the <em>normalization</em> \(a\) (e.g., the bus that receives new load) and the <em>objective</em> \(c\) (e.g., the hour's demands and limits) change; the cone \(\mathcal K\) is shared. Any LP family with a fixed objective and a varying right-hand side can be written this way.</p></div>
+  <div class="three">
+    <div><h3>1. Ratio scan</h3><p>Stored optimizers \(z_1,\dots,z_J\in\mathcal K\) of solved queries form a restricted master<cite data-key="dantzig1960decomposition"></cite>. With one normalization constraint it needs no LP solver: by the Charnes&ndash;Cooper form<cite data-key="charnes1962fractional"></cite>, its value is the best column ratio, an upper bound on \(V\). Storing only the ratios takes 0.2&nbsp;GB on Eastern, instead of 0.5&nbsp;TB of columns.</p></div>
+    <div><h3>2. Disagreement selection</h3><p>Each normalization is solved at a reference objective, then at the \(k-1\) objectives where its stored columns disagree most about the change in value: query by committee<cite data-key="seung1992qbc"></cite> with the stored optimizers as the committee. The rule uses no labels, so every exact solve answers a query of the workload.</p></div>
+    <div><h3>3. Batch sentinels</h3><p>In each batch of queries that share an objective, a few <em>sentinel</em> queries drawn uniformly at random are also solved exactly. An order statistic \(\hat q\) of the scan's relative errors on them turns the upper bound into an interval, with a finite-sample guarantee in every batch<cite data-key="wieczorek2023design,sedransk1978quantiles"></cite>.</p></div>
+  </div>
+  $$U(a,c)=\min_{j:\,a^\top z_j>0}\ \frac{c^\top z_j}{a^\top z_j}\ \ \ge\ V(a,c),\qquad L(a,c)=\frac{U(a,c)}{1+\hat q}.$$
+  <p>The randomness behind the lower bound is the sentinel draw, not the data, so the guarantee holds <span class="hl">in every batch</span>, even when objectives, constraints, or the dictionary drift between batches. The winning column also gives a feasible solution \(z_w/a^\top z_w\) of the query with objective \(U\). In learning terms, the dictionary is an instance-based model trained by active learning on the workload itself, and the sentinels are its calibration set.</p>
+
+  <figure class="anim breakout" id="race-demo">
+    <div class="demo">
+      <div><canvas id="race-canvas" role="img" aria-label="Grid of 50 buses by 100 hours filling in as the dictionary of one group is built"></canvas></div>
+      <div class="controls">
+        <div class="play-row"><button type="button" class="act" id="race-play"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
+          <button type="button" class="act ghost" id="race-end">Skip to end</button>
+          <button type="button" class="act ghost" id="race-reset">Reset</button>
+          <span class="clock" id="race-clock"></span></div>
+        <input id="race-t" type="range" min="0" max="62000" step="10" value="0" aria-label="CPU time">
+        <div id="race-bars" style="margin-top:12px"></div>
+        <div class="readout" id="race-readout" aria-live="polite"></div>
+        <div class="legend"><span class="it"><span class="sq" style="background:#1F4E79"></span>exact solve</span> <span class="it"><span class="sq" style="background:#fff;border:1.5px solid #1F4E79"></span>sentinel</span> <span class="it"><span class="sq" style="background:#BDD7EE"></span>scan within \(\tau\)</span> <span class="it"><span class="sq" style="background:#E69F00"></span>within 1%</span> <span class="it"><span class="sq" style="background:#C0392B"></span>beyond 1%</span> <span class="it"><span class="sq" style="background:#f2f2f2"></span>not answered yet</span></div>
+      </div>
+    </div>
+    <p class="caption"><b>One pass over a group.</b> The 50 buses of one Eastern group (the group of median accuracy, 97.8% within \(\tau\)) at the 100 hours, replayed with the measured one-thread solve times of the full sweep. Bus by bus, the shared LP solves the anchor hour, warm-started from the previous bus, then the three hours where the bus's columns disagree most, then the bus's sentinels. After its first solve, a bus's whole row is answered by the scan; colors are the scan's error against the exact value. In this group, 83.1% of queries are within \(\tau\) after the anchors alone, then 89.7%, 96.9%, and 97.8% after four solves per bus. Warm-sweep and cold-solve progress is projected from their mean time per query in the table below (12.4&nbsp;s and 131.5&nbsp;s). This group cost 3.8 CPU-hours, more than the mean group (2.9).</p>
+  </figure>
+</section>
+
+<section id="demo">
+  <h2>Try It</h2>
+  <p>A one-dimensional slice of objectives \(c(t)\), \(t\in[0,10]\), for one normalization. The value \(V\) is concave and piecewise linear: the minimum of the ratios of five extreme rays. Each exact solve stores the optimal ray at its objective, a tangent line of \(V\); the scan is their minimum. <b>Click the chart</b> to solve an objective, or let <b>disagreement selection</b> choose. Then draw sentinels to calibrate the lower bound.</p>
+  <div class="demo">
+    <svg id="demo-svg" viewBox="0 0 520 330" role="img" aria-labelledby="demo-t demo-d">
+      <title id="demo-t">Value function, ratio scan, and calibrated lower bound on a one-dimensional slice of objectives</title>
+      <desc id="demo-d">Grey: the value V. Orange: the scan, the minimum of the stored tangent lines. Red: the gap. Dark circles: solved objectives. Blue dashed: the calibrated lower bound. Bars: the disagreement score of each unsolved objective.</desc>
+    </svg>
+    <div class="controls">
+      <button type="button" class="act" id="btn-ps">Solve next (disagreement)</button>
+      <button type="button" class="act ghost" id="btn-reset">Reset</button>
+      <label>Sentinels (\(n=20\), \(\alpha=0.1\), \(m=19\))</label>
+      <button type="button" class="act" id="btn-sent">Draw sentinels</button>
+      <button type="button" class="act ghost" id="btn-clear">Hide</button>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="legend">
+        <span class="sw" style="border-top:3px solid #9a9a9a"></span>value \(V\)
+        <span class="sw" style="border-top:2.5px solid #E69F00"></span>scan \(U\)
+        <span class="sw" style="border-top:2px dashed #1F4E79"></span>lower bound \(L\)<br>
+        <span class="sw" style="height:10px;border:0;background:#F4D6D2"></span>gap
+        <span class="sw" style="height:10px;border:0;background:#BDD7EE"></span>disagreement score
+      </div>
+    </div>
+  </div>
+  <p class="caption">A stored line is exact on the whole piece whose interior contains its solved objective, whichever optimizer the solver returns, so a few well-placed solves make the scan exact almost everywhere. The disagreement score of an unsolved objective is how much the stored columns disagree about the change in value from the winner's objective, a label-free proxy for the error bound of the theorem below. With 20 sentinels, the 19th smallest relative error gives \(\hat q\); in expectation at least 90% of the other queries satisfy \(V\ge L\).</p>
+</section>
+
+<section>
+  <h2>What the Theory Guarantees</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Result</th><th>Statement</th></tr></thead>
+    <tbody>
+      <tr><td>Minimum-ratio form</td><td>The restricted master equals the best column ratio, \(\min_j c^\top z_j/a^\top z_j\ge V(a,c)\); the same formula over the extreme rays of \(\mathcal K\) gives \(V\).</td></tr>
+      <tr><td>Varying objective (fixed \(a\))</td><td>\(V(a,\cdot)\) is concave and piecewise linear, and each column is a tangent plane at its solved objective: the scan is a tangent-plane model. It is <span class="hl">exact on every piece whose interior contains a solved objective</span>, whichever optimizer is stored, and elsewhere its error is at most the change in normalized rays times the distance to a solved objective. Difficulty is set by the number of pieces the objectives visit, not by the dimension.</td></tr>
+      <tr><td>Varying normalization (fixed \(c\))</td><td>\(1/V(\cdot,c)\) is convex and piecewise linear, and the scan is a cutting-plane model of it<cite data-key="kelley1960cutting"></cite>, exact on the normal cones that contain a solve. Solving nearby normalizations does not shrink the error, and in the worst case a dictionary exact at all unit normalizations needs <span class="hl-red">one column per normalization</span>: the cost grows with their number.</td></tr>
+      <tr><td>Value-triggered dictionaries</td><td>When some labels are known, appending a solve only where the scan misses its label by more than \(\tau\) is a stable sample compression scheme<cite data-key="hanneke2021stablecompression"></cite>: the miss probability is at most \(\tfrac{4}{N}(6|\mathcal T|+\log\tfrac{e}{\delta})\), where \(|\mathcal T|\) counts stored columns and is at most the number of pieces visited.</td></tr>
+      <tr><td>Batch-conditional validity</td><td>Fix the batch and the dictionary. With \(m=\lceil(n+1)(1-\alpha)\rceil\), a uniform non-sentinel query is covered with probability at least \(1-\alpha\); with a hypergeometric choice of \(m\), with probability \(1-\delta\) over the sentinels at least a \(1-\beta N/(N-n)\) fraction of the batch is covered (PAC).</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="mid">
+    <img src="figures/tangent.svg" alt="Left: a concave piecewise-linear value function with four rays, two solved objectives, the scan as the minimum of their tangent lines, and the gap on an unsolved piece. Right: the reciprocal value over the simplex of normalizations as a maximum of planes, with the scan exact on the normal cones that contain a solve.">
+    <p class="caption"><b>Left:</b> along objectives, \(V\) (thick grey) is the minimum of the ray ratios (dashed); the scan (orange) is the minimum of the tangent majorants at the solved objectives (circles), exact on the pieces that contain one (dark), with a gap elsewhere (red) bounded by the bracket in (c). <b>Right:</b> along normalizations, \(1/V\) is the maximum of planes over the simplex; the scan equals it on the normal cones that contain a solve and leaves a gap on the others.</p>
+  </figure>
+
+  <figure class="anim" id="simp-demo">
+    <div class="demo">
+      <div>
+        <svg id="simp-svg" tabindex="0" role="img" aria-labelledby="simp-t"><title id="simp-t">The reciprocal value 1/V over the simplex of normalizations, a maximum of planes; click to solve, drag to rotate.</title></svg>
+        <p class="hint"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> drag to rotate &middot; click the surface to solve &middot; <button type="button" class="link" id="simp-view">reset view</button></p>
+      </div>
+      <div class="controls">
+        <button type="button" class="act" id="simp-rand">Solve at random</button>
+        <button type="button" class="act" id="simp-near">Solve near the last</button>
+        <button type="button" class="act ghost" id="simp-reset">Reset</button>
+        <div class="readout" id="simp-readout" aria-live="polite"></div>
+        <div class="legend"><span class="it"><span class="sq" style="background:#BDD7EE"></span>\(1/V\), piece stored: scan exact</span><br><span class="it"><span class="sq" style="background:#F4D6D2"></span>\(1/V\), piece not stored</span> <span class="it"><span class="sq" style="background:rgba(230,159,0,.3);border:1.5px solid #E69F00"></span>scan \(1/U\): max of stored planes</span> <span class="it"><span class="sq" style="background:#1F4E79;border-radius:50%"></span>solve</span></div>
+      </div>
+    </div>
+    <p class="caption"><b>Varying the normalization</b> (synthetic, three dimensions). For a fixed objective, \(1/V(a)\) is the maximum of one plane per extreme ray over the simplex of normalizations; its pieces are the normal cones. A solve stores the plane active there, and the scan's \(1/U\) is the maximum of the stored planes, a cutting-plane model that is exact on the stored pieces and below elsewhere. A solve near an old one usually lands on a stored piece and adds nothing: unlike along objectives, nearby solves do not shrink the error, and exactness everywhere needs one column per piece.</p>
+  </figure>
+</section>
+
+<section>
+  <h2>Results: the U.S. Eastern Interconnection</h2>
+  <p>Hosting capacity at each of the <b>70,046</b> non-slack buses of the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> (68,666 rated branches, 8,561 generators) at the <b>100</b> highest-load hours of 2016: 7,004,600 LPs whose dual has 224,501 variables, with ground truth from a prior exact sweep. The full sweep builds dictionaries for all 1,401 groups of up to 50 buses with \(k=4\) disagreement-selected solves per bus and draws 140 same-hour sentinels per hour. All solves use Gurobi 12 with one thread.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method</th><th class="num">Within \(\tau\)</th><th class="num">Online (s)</th><th class="num">CPU-h</th><th class="num">Cov.</th><th class="num">Short. (%)</th><th class="num">Cert.</th></tr></thead>
+    <tbody>
+      <tr><td>Dual simplex, cold</td><td class="num">1</td><td class="num">131.5</td><td class="num">\(2.6\times10^5\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr><td>Margin LP, warm</td><td class="num">1</td><td class="num">77.0</td><td class="num">\(1.5\times10^5\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr><td>Warm sweep (main exact baseline)</td><td class="num">1</td><td class="num">12.4</td><td class="num">\(2.4\times10^4\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr><td>PDLP, GPU (cuOpt)</td><td class="num">0.9</td><td class="num">86 GPU-s</td><td class="num">\(1.7\times10^5\) GPU-h</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr>
+      <tr class="sep"><td>Per-bus fit, same labels</td><td class="num second">0.254</td><td class="num best">\(2\times10^{-8}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.945</td><td class="num">6.1</td><td class="num">0.01</td></tr>
+      <tr><td>Regression, same labels</td><td class="num">0.127</td><td class="num">\(5\times10^{-7}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.946</td><td class="num">4.5</td><td class="num">0.01</td></tr>
+      <tr><td>Regression, 10% of buses</td><td class="num">0.010</td><td class="num">\(3\times10^{-6}\)</td><td class="num best">\(8.7\times10^2\)</td><td class="num">0.943</td><td class="num">61</td><td class="num">0</td></tr>
+      <tr><td>Graph neural network, same labels</td><td class="num">0.141</td><td class="num second">\(3\times10^{-7}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.945</td><td class="num second">3.8</td><td class="num">0.01</td></tr>
+      <tr><td>Certified primal&ndash;dual proxies<cite data-key="klamkin2025selfcertifying"></cite></td><td class="num">0.035</td><td class="num">15</td><td class="num">\(3.2\times10^4\)</td><td class="num">1</td><td class="num">20</td><td class="num">0.002</td></tr>
+      <tr class="sep ours"><td><b>Ours</b>, \(k=4\), \(n=140\)</td><td class="num best">0.963</td><td class="num">\(3.5\times10^{-4}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.949</td><td class="num best">0.072</td><td class="num best">0.86</td></tr>
+      <tr class="ours"><td><b>Ours</b> + warm sweep of 10% of buses (simulated)</td><td class="num">0.983</td><td class="num">\(3.5\times10^{-4}\)</td><td class="num">\(6.3\times10^3\)</td><td class="num">0.953</td><td class="num">0.041</td><td class="num">1.00</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">All 7,004,600 LPs. Online: mean seconds per query once built (learned models batched on a GPU; ours one query, one thread). CPU-h: one-thread total including every exact solve, measured for ours and the learned models and projected from timed samples otherwise. Within \(\tau\): upper bound (point prediction for fits, regression, and the GNN) within 0.1% of the value. Cov., Short. (median \((V-L)/V\)), and Cert. (certified at \(\tau\)) use PAC sentinels with \(\beta=0.1\), \(\delta=0.05\); coverage is near 0.95 (target 0.90) for every sentinel-calibrated method, so Short. and Cert. measure interval width. Shading: best and second best among measured inexact methods.</p>
+
+  <figure class="anim breakout" id="map-demo">
+    <div class="demo">
+      <div class="map-wrap"><div class="map-zoom" role="group" aria-label="Zoom"><button type="button" id="map-zin" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="map-zout" aria-label="Zoom out" title="Zoom out" disabled>&minus;</button><button type="button" id="map-zreset" aria-label="Reset zoom" title="Reset zoom" disabled><i class="fa-solid fa-expand" aria-hidden="true"></i></button></div><canvas id="map-canvas" role="img" aria-label="Map of the 70,046 Eastern buses colored by hosting capacity, scan error, or lower-bound misses at one hour"></canvas></div>
+      <div class="controls">
+        <div class="seg" id="map-mode"><button type="button" data-m="err" class="on">Scan error</button><button type="button" data-m="val">Hosting capacity</button><button type="button" data-m="miss">Lower-bound misses</button></div>
+        <label for="map-hour"><span id="map-hour-v">load rank 1 of 100</span></label>
+        <input id="map-hour" type="range" min="0" max="19" step="1" value="10">
+        <div class="legend" id="map-legend"></div>
+        <div class="readout" id="map-readout" aria-live="polite">Loading the map&hellip;</div>
+        <p class="panel-t" id="map-detail-t"></p>
+        <svg id="map-detail" viewBox="0 0 520 60" aria-live="polite" aria-label="Value, scan, and stored column ratios of the selected bus over the 100 hours"></svg>
+        <div class="legend"><span class="it"><span class="sw" style="border-top:3px solid #9a9a9a"></span>value \(V\)</span> <span class="it"><span class="sw" style="border-top:2px solid #E69F00"></span>scan \(U\)</span> <span class="it"><span class="sw" style="border-top:1.5px dashed #1F4E79"></span>stored columns</span> <span class="it"><span class="dot-d"></span>solve</span> <span class="it"><span class="sq" style="background:#fff;border:1.5px solid #C0392B"></span>sentinel</span></div>
+      </div>
+    </div>
+    <p class="caption"><b>Seven million answers on a map.</b> Every bus of the Eastern Interconnection at one of 20 of the 100 hours (every fifth by load), placed at its substation, from the full sweep in the table. <em>Scan error</em> colors the upper bound's error; <em>lower-bound misses</em> marks where \(V&lt;L\) for the hour's sentinel draw, the misses the PAC guarantee allows. Zoom with + and &minus; and drag to pan. Click a bus to see one bus of its group (1,401 drill-down buses, one per group): its value over the 100 hours, its four stored columns' ratios, and their minimum, the scan, which is exact on every hour whose piece contains a solve.</p>
+  </figure>
+  <figure class="small">
+    <img src="figures/budget.svg" alt="Left: within-tau rate of the full sweep against median cumulative solve time per bus for k equal to one to four solves. Right: expected coverage of the lower bound per held-out hour, under past-hour and same-hour calibration, with per-hour within-tau bars.">
+    <p class="caption"><b>(a)</b> Within-\(\tau\) rate with the first \(k\) disagreement-selected solves per bus against their median cumulative time per bus: 75% with anchors alone, 87% at \(k=2\), 94% at \(k=3\), and 96% at \(k=4\), at a median of 171&nbsp;s per bus. <b>(b)</b> Expected coverage of \(L\) per held-out hour (dashed: target 0.9): calibrating on past hours (triangles) misses where the scan degrades; <span class="hl">same-hour sentinels (circles) hold in every hour</span>. Bars: per-hour within-\(\tau\) rate.</p>
+  </figure>
+
+  <figure class="anim" id="sent-demo">
+    <div class="demo">
+      <div><svg id="sent-cdf" viewBox="0 0 560 300" role="img" aria-label="Distribution of scan errors at one hour, the sentinels' empirical distribution, and the calibrated quantile"></svg>
+        <svg id="sent-reps" viewBox="0 0 560 120" role="img" aria-label="Coverage over repeated sentinel draws"></svg></div>
+      <div class="controls">
+        <label>Hour (by load rank)</label>
+        <div class="seg" id="sent-hours"></div>
+        <button type="button" class="act" id="sent-draw" style="margin-top:12px">Draw 140 sentinels</button>
+        <button type="button" class="act" id="sent-rep">Repeat 200 times</button>
+        <button type="button" class="act ghost" id="sent-clear">Clear</button>
+        <div class="readout" id="sent-readout" aria-live="polite"></div>
+        <div class="legend"><span class="it"><span class="sw" style="border-top:3px solid #9a9a9a"></span>all 70,046 queries</span> <span class="it"><span class="sw" style="border-top:1.6px solid #1F4E79"></span>140 sentinels</span> <span class="it"><span class="sw" style="border-top:1.6px solid #C0392B"></span>\(\hat q\) and its coverage</span><br><span class="it"><span class="sq" style="background:#BDD7EE;border:1px solid #1F4E79"></span>draws meeting the target</span> <span class="it"><span class="sq" style="background:#F4D6D2;border:1px solid #C0392B"></span>below it</span></div>
+      </div>
+    </div>
+    <p class="caption"><b>Calibrating the lower bound.</b> The grey curve is the fraction of the hour's 70,046 queries whose scan error is at most \(x\), from the full sweep. A draw of \(n=140\) sentinels (ticks) gives its own staircase; \(\hat q\) is its \(m=133\)rd smallest error, and the lower bound \(L=U/(1+\hat q)\) covers the queries whose error is at most \(\hat q\): the grey curve at \(\hat q\). The PAC choice of \(m\) makes coverage at least \(1-\beta N/(N-n)\approx 0.90\) in at least 95% of draws; repeat the draw to see it. The hour is certified when \(\hat q\le\tau\).</p>
+  </figure>
+  <div class="takeaways">
+    <h3>Takeaways</h3>
+    <ul>
+      <li><b>One pass, every exact solve answers a query.</b> Construction took 280,184 solves and 3,901 CPU-hours and the sentinels 119; the total, 2.1&nbsp;s per query, is 64&times; below cold solves and 6.0&times; below the warm sweep (95% intervals 57&ndash;73&times; and 5.4&ndash;6.6&times;).</li>
+      <li><b>Accurate in every hour.</b> 96.3% of upper bounds are within \(\tau\), at least 94.4% in every hour; the p95 and p99 errors are 0.075% and 0.30%. The winning column names the most binding line in 99.9% of 800 test queries.</li>
+      <li><b>Stored solves beat models fit to them.</b> Models trained on the same exact solves are within \(\tau\) on 13&ndash;25% of queries; the same sentinels make them cover, with median shortfalls 53&ndash;85&times; larger.</li>
+      <li><b>How many solves matters more than which.</b> Label-free selection rules differ by at most 2.6 points, and dictionaries built from labels on 60 hours per bus are less accurate (92.4%) than four label-free solves per bus (94.9%).</li>
+      <li><b>Lower bounds hold per batch.</b> Realized coverage (mean 0.949) meets its target in 99% of hours (guarantee: 95%); misses are mostly small (median overshoot 0.065%, 95% below 1%).</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Other Families and Limits</h2>
+  <div class="two">
+    <div><h3>Texas: where warm starts compete</h3><p>On the 2,000-bus Texas grid, run with the Eastern method unchanged, the scan is within \(\tau\) on 97.1% of 199,900 queries and costs 7.6&times; less than the exact warm sweep. But that sweep takes only 1.1 CPU-hours and answers every query exactly: <span class="hl-red">on LPs this small, use the exact sweep</span>.</p></div>
+    <div><h3>Maximum concurrent flow</h3><p>On SNDlib networks<cite data-key="smith1994sndlib,commalab2026mmcf"></cite> with dictionaries built from labeled queries, the scan is within \(\tau\) on 93&ndash;100% of test queries at 196&ndash;1,088&times; Gurobi's online speed. Learned projections<cite data-key="sakaue2024projection,iwata2025projections"></cite> need 7&ndash;124 columns to match this accuracy and then reach at most 40&times;; LP compression<cite data-key="ye2026geometry"></cite> and other solvers reach at most 19&times;.</p></div>
+  </div>
+  <figure class="small">
+    <img src="figures/sndlib.svg" alt="Fraction of test queries within tau against online speedup over Gurobi on three SNDlib networks, for exact solvers, learned baselines, and the ratio scan.">
+    <p class="caption">SNDlib: fraction of test queries within \(\tau\) against online speedup over Gurobi. Grey hollow: exact solvers; star: learned initial basis<cite data-key="fan2023basis"></cite>; both are always within \(\tau\).</p>
+  </figure>
+  <div class="two">
+    <div><h3>Hours across the year</h3><p>On 100 random hours outside the top 100 (1,000 buses), the scan is within \(\tau\) on 85% at \(k=4\) and 94% at \(k=8\), whose construction costs 3.0&times; less than the warm sweep; 70 sentinels per hour still meet the coverage target in 98% of hours but certify only 32%.</p></div>
+    <div><h3>Transfer across buses</h3><p>Columns rarely transfer between normalizations, as the theory predicts: among 39,800 ordered pairs of 200 Texas buses, the columns of one bus are within \(\tau\) for the other in some hour for only 4 pairs. This is why construction anchors every bus.</p></div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Scope and Limitations</h2>
+  <ul class="limits">
+    <li><b>A fraction, not every query.</b> The lower bound covers at least a \(1-\alpha\) fraction of each batch, not every query, and the upper bound holds up to solver tolerance. Decisions on a single query, such as one bus, should confirm the value with an exact solve.</li>
+    <li><b>Transfer.</b> Columns transfer poorly across normalizations and across widely spread objectives, so the cost grows with the number of buses and of solves per bus: the total saving over a warm-started sweep is 6&times;, not the \(10^4\times\) of the scan alone.</li>
+    <li><b>Selection.</b> On SNDlib, label-free disagreement selection keeps choosing queries whose optimizer is already stored and does worse than random queries; the sentinels keep their coverage.</li>
+    <li><b>Family.</b> Workloads in which the objective and the right-hand side vary together, or the constraint matrix changes beyond one column, share no cone and fall outside the method.</li>
+    <li><b>Network model.</b> DC power flow with base-case line limits; bus demands are allocated from zonal data and made N-1 secure, a benchmark approximation.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Data</h2>
+  <ul>
+    <li><b>Eastern and Texas Interconnections</b> from the U.S. test system of Xu et al.<cite data-key="xu2021ustestdata"></cite> (Zenodo 4538590, version 0.4.2, CC BY 4.0), selected by interconnect.</li>
+    <li><b>SNDlib</b> networks<cite data-key="smith1994sndlib"></cite> from the CommaLAB multicommodity flow archive<cite data-key="commalab2026mmcf"></cite>.</li>
+  </ul>
+</section>
+
+<section id="references">
+  <h2>References</h2>
+  <ol class="refs">
+    <li data-key="gu2025flexible">N. Gu, G. Chen, and J. Qin. The Role of Flexible Connection in Accelerating Load Interconnection in Distribution Networks. <i>arXiv preprint arXiv:2510.11476</i>, 2025.</li>
+    <li data-key="ren2026vrt">P. Ren, W. Sun, and F. Teng. Hosting Capacity Assessment of Data Centers with Voltage Ride-Through Capability in Power Systems. <i>arXiv preprint arXiv:2609.03030</i>, 2026.</li>
+    <li data-key="smith1994sndlib">S. Orlowski, R. Wessäly, M. Pióro, and A. Tomaszewski. SNDlib 1.0&mdash;Survivable Network Design Library. <i>Networks</i>, 2010.</li>
+    <li data-key="commalab2026mmcf">CommaLAB. Multicommodity Maximum Flow Benchmark Data. <a href="https://commalab.di.unipi.it/datasets/mmcf/">https://commalab.di.unipi.it/datasets/mmcf/</a>, 2026.</li>
+    <li data-key="dantzig1960decomposition">G. B. Dantzig and P. Wolfe. Decomposition Principle for Linear Programs. <i>Operations Research</i>, 1960.</li>
+    <li data-key="charnes1962fractional">A. Charnes and W. W. Cooper. Programming with Linear Fractional Functionals. <i>Naval Research Logistics Quarterly</i>, 1962.</li>
+    <li data-key="seung1992qbc">H. S. Seung, M. Opper, and H. Sompolinsky. Query by Committee. <i>Proceedings of the Fifth Annual Workshop on Computational Learning Theory</i>, 1992.</li>
+    <li data-key="wieczorek2023design">J. Wieczorek. Design-Based Conformal Prediction. <i>Survey Methodology</i>, 2023.</li>
+    <li data-key="sedransk1978quantiles">J. Sedransk and J. Meyer. Confidence Intervals for the Quantiles of a Finite Population: Simple Random and Stratified Simple Random Sampling. <i>Journal of the Royal Statistical Society: Series B</i>, 1978.</li>
+    <li data-key="kelley1960cutting">J. E. Kelley, Jr. The Cutting-Plane Method for Solving Convex Programs. <i>Journal of the Society for Industrial and Applied Mathematics</i>, 1960.</li>
+    <li data-key="hanneke2021stablecompression">S. Hanneke and A. Kontorovich. Stable Sample Compression Schemes: New Applications and an Optimal SVM Margin Bound. <i>ALT</i>, 2021.</li>
+    <li data-key="xu2021ustestdata">Y. Xu et al. U.S. Test System with High Spatial and Temporal Resolution for Renewable Integration Studies (data, version 0.4.2). Zenodo, 2021. <a href="https://doi.org/10.5281/zenodo.4538590">[DOI]</a></li>
+    <li data-key="klamkin2025selfcertifying">M. Klamkin, M. Tanneau, and P. Van Hentenryck. Self-Certifying Primal-Dual Optimization Proxies for Large-Scale Batch Economic Dispatch. <i>arXiv preprint arXiv:2510.15850</i>, 2025.</li>
+    <li data-key="sakaue2024projection">S. Sakaue and T. Oki. Generalization Bound and Learning Methods for Data-Driven Projections in Linear Programming. <i>NeurIPS</i>, 2024.</li>
+    <li data-key="iwata2025projections">T. Iwata and S. Sakaue. Learning to Generate Projections for Reducing Dimensionality of Heterogeneous Linear Programming Problems. <i>ICML</i>, 2025.</li>
+    <li data-key="ye2026geometry">Y. Ye and O. Bennouna. Solving Linear and Integer Programs Faster Using Data. <i>arXiv preprint arXiv:2605.25635</i>, 2026.</li>
+    <li data-key="fan2023basis">Z. Fan et al. Smart Initial Basis Selection for Linear Programs. <i>ICML</i>, 2023.</li>
+  </ol>
+</section>
+
+<section id="bibtex">
+  <h2>BibTeX</h2>
+<pre><code>@misc{mou2026answering,
+  title  = {Answering Millions of Large-Scale Linear Programs in One Pass with Value Bounds},
+  author = {Mou, Minghao},
+  year   = {2026}
+}</code></pre>
+</section>
+
+</main>
+
+<footer class="container">
+  Set in Latin Modern (GUST Font License) and Google Sans Flex (SIL Open Font License).
+</footer>
+<script src="sdrace.js"></script>
+<script src="sdsimplex.js"></script>
+<script src="sdmap.js"></script>
+<script src="sdsentinel.js"></script>
+<script src="/project-page/page.js"></script>
+<script>
+(() => {
+  // Five extreme rays: ratio f_r(t) = A_r + B_r t on t in [0, 10]; V = min_r f_r (concave, piecewise linear).
+  const RAYS = [[2.0, 1.0], [3.0, 0.8], [4.6, 0.55], [6.2, 0.35], [7.6, 0.2]];
+  const T0 = 0, T1 = 10, NG = 201, TAU = 1e-3, NS = 20, MS = 19;
+  const grid = Array.from({ length: NG }, (_, i) => T0 + (T1 - T0) * i / (NG - 1));
+  const f = (r, t) => RAYS[r][0] + RAYS[r][1] * t;
+  const V = t => Math.min(...RAYS.map((_, r) => f(r, t)));
+  const optRay = t => { let b = 0; RAYS.forEach((_, r) => { if (f(r, t) < f(b, t) - 1e-12) b = r; }); return b; };
+  let cols = [];           // {t, r}: solved objective and its optimal ray
+  let sent = null;         // sentinel indices into grid
+
+  function scan(t) { let w = 0, u = Infinity; cols.forEach((c, j) => { const v = f(c.r, t); if (v < u - 1e-12) { u = v; w = j; } }); return [u, w]; }
+  function spread(t) {      // disagreement score P(t)
+    const [u, w] = scan(t), tw = cols[w].t;
+    const d = cols.map(c => f(c.r, t) - f(c.r, tw));
+    const s = cols.length === 1 ? Math.abs(d[0]) : Math.max(...d) - Math.min(...d);
+    return s / Math.max(Math.abs(u), 1e-9);
+  }
+  const isSolved = t => cols.some(c => Math.abs(c.t - t) < 1e-9);
+  function solve(t) { if (!isSolved(t)) cols.push({ t, r: optRay(t) }); sent = null; update(); }
+  function psNext() {
+    let best = -1, bt = null;
+    grid.forEach(t => { if (isSolved(t)) return; const p = spread(t); if (p > best + 1e-12) { best = p; bt = t; } });
+    if (bt !== null && best > 1e-12) solve(bt); else update("All stored columns agree everywhere: disagreement selection stops.");
+  }
+
+  // ------------------------------------------------------------ drawing
+  const svg = document.getElementById("demo-svg"), SN = "http://www.w3.org/2000/svg";
+  const X0 = 46, X1 = 505, Y0 = 250, Y1 = 18, VMAX = 10, BY = 262, BH = 46;
+  const px = t => X0 + (t - T0) / (T1 - T0) * (X1 - X0), py = v => Y0 - Math.min(v, VMAX) / VMAX * (Y0 - Y1);
+  const el = (tag, a, txt) => { const e = document.createElementNS(SN, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.appendChild(e); return e; };
+  const path = pts => pts.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+
+  function draw(L) {
+    while (svg.lastChild && svg.lastChild.tagName !== "desc") svg.removeChild(svg.lastChild);
+    // gap
+    if (cols.length) {
+      const top = grid.map(t => [px(t), py(scan(t)[0])]), bot = grid.slice().reverse().map(t => [px(t), py(V(t))]);
+      el("path", { d: path(top.concat(bot)) + " Z", fill: "#F4D6D2", stroke: "none" });
+    }
+    // axes
+    el("line", { x1: X0, y1: Y0, x2: X1, y2: Y0, stroke: "#6b6b6b" });
+    el("line", { x1: X0, y1: Y0, x2: X0, y2: Y1, stroke: "#6b6b6b" });
+    [0, 2, 4, 6, 8, 10].forEach(t => el("text", { x: px(t), y: Y0 + 15, "text-anchor": "middle" }, String(t)));
+    [0, 5, 10].forEach(v => el("text", { x: X0 - 7, y: py(v) + 4, "text-anchor": "end" }, String(v)));
+    el("text", { x: X1, y: Y0 - 6, "text-anchor": "end" }, "objective t");
+    el("text", { x: X0 + 6, y: Y1 + 10 }, "value");
+    // rays
+    RAYS.forEach((_, r) => el("line", { x1: px(T0), y1: py(f(r, T0)), x2: px(T1), y2: py(f(r, T1)), stroke: "#cfcfcf", "stroke-dasharray": "3 3" }));
+    // V
+    el("path", { d: path(grid.map(t => [px(t), py(V(t))])), fill: "none", stroke: "#9a9a9a", "stroke-width": 3.5 });
+    // scan
+    if (cols.length) el("path", { d: path(grid.map(t => [px(t), py(scan(t)[0])])), fill: "none", stroke: "#E69F00", "stroke-width": 2.5 });
+    // lower bound
+    if (L) el("path", { d: path(grid.map((t, i) => [px(t), py(L[i])])), fill: "none", stroke: "#1F4E79", "stroke-width": 2, "stroke-dasharray": "5 4" });
+    // sentinels
+    if (sent) sent.forEach(i => el("circle", { cx: px(grid[i]), cy: py(V(grid[i])), r: 3.2, fill: "#C0392B" }));
+    // solved points
+    cols.forEach(c => el("circle", { cx: px(c.t), cy: py(V(c.t)), r: 5.5, fill: "#1F4E79", stroke: "#fff", "stroke-width": 1.5 }));
+    // disagreement-score bars
+    if (cols.length) {
+      const P = grid.map(t => isSolved(t) ? 0 : spread(t)), pm = Math.max(...P, 1e-9);
+      el("text", { x: X0 - 7, y: BY + BH / 2 + 4, "text-anchor": "end", style: "font-size:11px" }, "score");
+      grid.forEach((t, i) => { if (i % 2) return; const h = P[i] / pm * BH; if (h > 0.4) el("rect", { x: px(t) - 1.6, y: BY + BH - h, width: 3.2, height: h, fill: "#BDD7EE" }); });
+      el("line", { x1: X0, y1: BY + BH, x2: X1, y2: BY + BH, stroke: "#dcdcdc" });
+    }
+  }
+
+  function update(msg) {
+    let L = null, q = null;
+    if (sent && cols.length) {
+      const s = sent.map(i => scan(grid[i])[0] / V(grid[i]) - 1).sort((a, b) => a - b);
+      q = s[MS - 1];
+      L = grid.map((t, i) => sent.includes(i) ? V(t) : scan(t)[0] / (1 + q));
+    }
+    draw(L);
+    const ro = document.getElementById("readout");
+    if (!cols.length) { ro.innerHTML = msg || "Click the chart to solve the anchor objective."; return; }
+    const within = grid.filter(t => scan(t)[0] / V(t) - 1 <= TAU).length / NG;
+    const maxe = Math.max(...grid.map(t => scan(t)[0] / V(t) - 1));
+    let h = `<div>${cols.length} exact solve${cols.length > 1 ? "s" : ""}. Within \u03c4 = 0.1%: <span class="${within > 0.95 ? "good" : "bad"}">${(100 * within).toFixed(0)}%</span> of ${NG} queries; largest error ${(100 * maxe).toFixed(1)}%.</div>`;
+    if (L) {
+      const others = grid.map((t, i) => i).filter(i => !sent.includes(i));
+      const cov = others.filter(i => V(grid[i]) >= L[i] * (1 - 1e-12)).length / others.length;
+      h += `<div>Sentinels: \u0071\u0302 = ${(100 * q).toFixed(2)}%. Coverage of L: <span class="good">${(100 * cov).toFixed(0)}%</span> of the other queries; ` +
+           (q <= TAU ? `<span class="good">certified at \u03c4</span>.` : `<span class="bad">not certified</span> (\u0071\u0302 > \u03c4).`) + `</div>`;
+    }
+    if (msg) h += `<div>${msg}</div>`;
+    ro.innerHTML = h;
+  }
+
+  svg.addEventListener("click", ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    if (p.x < X0 || p.x > X1) return;
+    const t = T0 + (p.x - X0) / (X1 - X0) * (T1 - T0);
+    let bi = 0; grid.forEach((g, i) => { if (Math.abs(g - t) < Math.abs(grid[bi] - t)) bi = i; });
+    solve(grid[bi]);
+  });
+  document.getElementById("btn-ps").addEventListener("click", () => { if (!cols.length) solve(grid[NG - 1]); else psNext(); });
+  document.getElementById("btn-reset").addEventListener("click", () => { cols = []; sent = null; update(); });
+  document.getElementById("btn-sent").addEventListener("click", () => {
+    if (!cols.length) { update("Solve at least one objective first."); return; }
+    const idx = grid.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    sent = idx.slice(0, NS); update();
+  });
+  document.getElementById("btn-clear").addEventListener("click", () => { sent = null; update(); });
+  solve(grid[NG - 1]);       // the anchor: the last objective (t = 10)
+})();
+</script>
+</body>
+</html>
