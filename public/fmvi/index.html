@@ -155,25 +155,25 @@
     <thead><tr><th>Three sellers, 64 candidates</th><th class="num">Clearings</th><th class="num">Equilibria found</th><th class="num">Regulator's optimum</th></tr></thead>
     <tbody>
       <tr class="group"><td colspan="4">\(n = 225\) strategies per seller (\(1.1\times10^7\) profiles)</td></tr>
-      <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(2.6\times10^5\)</td><td class="num"><b>24.1</b></td><td class="num">70%</td></tr>
-      <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.2\times10^5\)</td><td class="num">12.4</td><td class="num"><b>81%</b></td></tr>
-      <tr><td>Best-response dynamics</td><td class="num">\(2.7\times10^5\)</td><td class="num">16.5</td><td class="num">73%</td></tr>
-      <tr><td>ADIDAS<cite data-key="gemp2022sample"></cite></td><td class="num">\(5.6\times10^5\)</td><td class="num">16.7</td><td class="num">69%</td></tr>
-      <tr><td>Mirror-prox<cite data-key="juditsky2011solving"></cite> / extragradient<cite data-key="korpelevich1976extragradient"></cite></td><td class="num">\(4.7\text{&ndash;}4.9\times10^5\)</td><td class="num">20.6</td><td class="num">58&ndash;60%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(2.2\times10^5\)</td><td class="num"><b>19.5</b></td><td class="num">75%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.2\times10^5\)</td><td class="num">9.5</td><td class="num"><b>83%</b></td></tr>
+      <tr><td>Best-response dynamics</td><td class="num">\(2.1\times10^5\)</td><td class="num">13.6</td><td class="num">66%</td></tr>
+      <tr><td>ADIDAS<cite data-key="gemp2022sample"></cite></td><td class="num">\(5.2\times10^5\)</td><td class="num">14.0</td><td class="num">68%</td></tr>
+      <tr><td>Mirror-prox<cite data-key="juditsky2011solving"></cite> / extragradient<cite data-key="korpelevich1976extragradient"></cite></td><td class="num">\(4.6\text{&ndash;}4.9\times10^5\)</td><td class="num">16.2&ndash;17.2</td><td class="num">58&ndash;63%</td></tr>
       <tr><td>Complete Nash solvers (Gambit<cite data-key="mckelvey2016gambit"></cite>, spatial B&amp;B<cite data-key="cerny2025spatial"></cite>, Gurobi)</td><td class="num">\(1.1\times10^7\)</td><td class="num">at most 3 of 5 solved within the limit</td><td class="num">&le; 20%</td></tr>
       <tr class="group"><td colspan="4">\(n = 1000\) strategies per seller (\(10^9\) profiles)</td></tr>
-      <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(1.7\times10^6\)</td><td class="num">18.9</td><td class="num">49%</td></tr>
-      <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(2.7\times10^6\)</td><td class="num">14.0</td><td class="num"><b>70%</b></td></tr>
-      <tr><td>Best-response dynamics</td><td class="num">\(1.6\times10^6\)</td><td class="num">15.5</td><td class="num">53%</td></tr>
-      <tr><td>ADIDAS</td><td class="num">\(2.9\times10^6\)</td><td class="num">16.1</td><td class="num">50%</td></tr>
-      <tr><td>Mirror-prox</td><td class="num">\(2.5\times10^6\)</td><td class="num"><b>19.8</b></td><td class="num">50%</td></tr>
-      <tr><td>Extragradient</td><td class="num">\(2.7\times10^6\)</td><td class="num">18.7</td><td class="num">58%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, uniform target</td><td class="num">\(1.2\times10^6\)</td><td class="num"><b>14.8</b></td><td class="num">78%</td></tr>
+      <tr class="ours"><td><b>Ours</b>, low-CSL target</td><td class="num">\(1.5\times10^6\)</td><td class="num">10.7</td><td class="num"><b>79%</b></td></tr>
+      <tr><td>Best-response dynamics</td><td class="num">\(1.1\times10^6\)</td><td class="num">10.4</td><td class="num">64%</td></tr>
+      <tr><td>ADIDAS</td><td class="num">\(2.4\times10^6\)</td><td class="num">10.8</td><td class="num">65%</td></tr>
+      <tr><td>Mirror-prox</td><td class="num">\(2.3\times10^6\)</td><td class="num">14.3</td><td class="num">63%</td></tr>
+      <tr><td>Extragradient</td><td class="num">\(2.3\times10^6\)</td><td class="num">13.0</td><td class="num">64%</td></tr>
     </tbody>
   </table></div>
-  <p class="caption" style="margin-top:-6px">Means over three seeds on held-out intervals. Candidate methods are repaired by best-response sweeps. <em>Equilibria found</em>: distinct certified equilibria per interval. <em>Regulator's optimum</em>: share of intervals where the least-CSL equilibrium is found. Complete solvers are not run at \(n=1000\), whose payoff tensor is 88&times; larger.</p>
+  <p class="caption" style="margin-top:-6px">Means over three runs on 100 (\(n=225\)) and 60 (\(n=1000\)) held-out intervals, spread evenly over the 30 days of data. Candidate methods are repaired by best-response sweeps. <em>Equilibria found</em>: distinct certified equilibria per interval. <em>Regulator's optimum</em>: share of intervals where the least-CSL equilibrium is found. Complete solvers run on five other intervals, which have more equilibria, and are not run at \(n=1000\), whose payoff tensor is 88&times; larger.</p>
   <figure>
     <img src="figures/ercot_frontier.svg" alt="Four panels: equilibria found and share of intervals attaining the regulator's optimum, against clearings per interval, at n=225 and n=1000, for every method and budget.">
-    <p class="caption"><b>Cost against quality, every method and budget.</b> Up and to the left is better. Complete solvers need the full payoff tensor (dashed line), over 40&times; the clearings of our sampler, and <span class="hl-red">still mostly fail within the time limit</span>. Our uniform-target model finds the most equilibria at \(n=225\), and the model trained toward low CSL finds the regulator's preferred equilibrium most often at both sizes.</p>
+    <p class="caption"><b>Cost against quality, every method and budget.</b> Up and to the left is better. Complete solvers need the full payoff tensor (dashed line), about 50&times; the clearings of our sampler, and <span class="hl-red">still mostly fail within the time limit</span>. Our uniform-target model finds the most equilibria at \(n=225\); at \(n=1000\), mirror-prox finds about as many with 1.9&times; the clearings. Training toward low CSL finds the regulator's preferred equilibrium more often than uniform training at \(n=225\); at \(n=1000\) it clearly helps only with 4 or 16 candidates.</p>
   </figure>
   <div class="note-box"><p><b>Where exact solvers win.</b> With two sellers, the payoff matrices are small enough to write down, and Lemke&ndash;Howson<cite data-key="lemke1964equilibrium"></cite> is at least as fast and finds more equilibria. Amortized sampling pays off when the game is too large to tabulate and is available only through a simulator.</p></div>
 </section>
@@ -184,7 +184,7 @@
     <ol>
       <li><b>Learn the solution distribution, not one solution.</b> When the solution set is not a point, a point predictor regresses to the mean and loses the alternatives. A flow keeps them.</li>
       <li><b>The flow-matching error controls everything.</b> Under regularity assumptions, distributional error, distance to the feasible set, and the VI gap are bounded by it, with explicit rates in the number of training instances.</li>
-      <li><b>Selection is a design choice.</b> Sample and pick by a criterion, or train toward the solutions the criterion prefers: on unseen village networks, the best of 64 welfare-tilted samples is 0.6% from the welfare optimum, against 1.9% for the best learned baseline; in the market game, a model trained toward low consumer-surplus loss finds the regulator's equilibrium most often.</li>
+      <li><b>Selection is a design choice.</b> Sample and pick by a criterion, or train toward the solutions the criterion prefers: on unseen village networks, the best of 64 welfare-tilted samples is 0.6% from the welfare optimum, against 1.9% for the best learned baseline; in the market game with 225 strategies per seller, training toward low consumer-surplus loss raises the share of intervals where the regulator's equilibrium is found from 75% to 83%.</li>
       <li><b>Amortization pays at scale.</b> In games available only through a simulator, a trained sampler with a cheap repair returns certified equilibria with a few percent of the queries complete solvers need.</li>
     </ol>
   </div>
