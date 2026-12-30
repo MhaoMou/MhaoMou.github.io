@@ -1,8 +1,8 @@
-// "One pass over a group": group.json is one group of the Eastern full sweep (50 buses x 100 hours, the group of median
-// accuracy), in the order of Algorithm 1. Pass 1, bus by bus: chained anchor at load rank 1, then three disagreement-
-// selected solves. Pass 2, hour by hour: the hour's sentinels, then the scan. Runtimes are measured (one thread; the run
+// "One pass over a group": group.json is one group of the Eastern high-load sweep (50 buses x 100 hours, a group of median
+// accuracy; exported by fast_benchmark/export_page.py), in the order of Algorithm 1. Pass 1, bus by bus: chained anchor at load rank 1, then three disagreement-
+// selected solves. Pass 2, hour by hour: the hour's sentinels, then the scan. Solve times are measured (the run
 // itself solved each sentinel right after its bus's dictionary). Colors: scan error against the exact value. Baselines:
-// mean seconds per query from the results table (warm sweep 12.4 s, cold dual simplex 131.5 s), so they are projections.
+// this group's measured time in the exact sweep with the same solver, spread evenly; Gurobi's warm sweep at 12.4 s per query.
 (function () {
   "use strict";
   const root = document.getElementById("race-demo");
@@ -10,15 +10,17 @@
   const C = { dark: "#1F4E79", light: "#BDD7EE", red: "#C0392B", redL: "#F4D6D2", orange: "#E69F00", empty: "#f2f2f2", muted: "#4a4a4a" };
   const $ = id => document.getElementById(id);
   const fmt = (x, d = 1) => x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
-  const TAU = 1e-3, WARM = 12.4, COLD = 131.5;
+  const TAU = 1e-3, GUROBI = 12.4;
+  let EXACT = 0;                                     // seconds per query of the exact sweep with the same solver
   const canvas = $("race-canvas");
   let G = null, events = [], T_END = 0, t = 0, playing = false, last = 0, nb = 50, NH = 100;
 
   // Replay position p in [0, 1]: pass 1 on [0, P1], linear in CPU time; pass 2 on [P1, P2], hour by hour (hours with a
   // sentinel of this group get more of it); then the baselines alone, linear in CPU time.
-  const P1 = 0.55, P2 = 0.85, SCAN = 0.35e-3;
+  const P1 = 0.55, P2 = 0.85, SCAN = 0;   // reading the smallest stored ratio is not charged
   let p = 0, T1 = 0, T_MAX = 0, cols = [];
   function build() {
+    EXACT = G.exact_cpu_s / (nb * NH);
     for (let b = 0; b < nb; b++) for (let s = 0; s < 4; s++) {
       const rt = G.runtime[b][s]; events.push({ t0: T1, t1: T1 + rt, b, h: G.hours[b][s], kind: "solve", s }); T1 += rt;
     }
@@ -31,7 +33,7 @@
       c.ts = clock; clock += nb * SCAN; c.t1 = clock; w += sentOf[h].length ? 6 : 1; c.w1 = w; cols.push(c);
     }
     cols.forEach(c => { c.p0 = P1 + (P2 - P1) * c.w0 / w; c.p1 = P1 + (P2 - P1) * c.w1 / w; });
-    T_END = clock; T_MAX = NH * nb * WARM;
+    T_END = clock; T_MAX = NH * nb * EXACT;
   }
 
   // state at position p: CPU time, stored columns per bus, hours scanned, sentinels done, current event, current hour
@@ -93,10 +95,10 @@
 
   // ---------- counters
   function sentText(h) {
-    const a = cols[h].sent, names = a.map(([b]) => b + 1).join(" and "), known = a.every(([b]) => G.hours[b].includes(h));
-    return (a.length > 1 ? `buses ${names} are among` : `bus ${names} is one of`) + ` the hour's 140 sentinels, ${known ? "already solved in pass 1" : "solved exactly"}`;
+    const a = cols[h].sent, names = a.map(([b]) => b + 1).join(", ").replace(/, (\d+)$/, " and $1"), known = a.every(([b]) => G.hours[b].includes(h));
+    return (a.length > 1 ? `buses ${names} are among` : `bus ${names} is one of`) + ` the hour's 400 sentinels, ${known ? "already solved in pass 1" : "solved exactly"}`;
   }
-  const hm = s => s < 3600 ? `${fmt(s / 60, 0)} min` : `${fmt(s / 3600, 1)} h`;
+  const hm = s => s < 120 ? `${fmt(s, 1)} s` : s < 3600 ? `${fmt(s / 60, 0)} min` : `${fmt(s / 3600, 1)} h`;
   function bars(S) {
     const Q = nb * NH;
     const nsol = S.k.reduce((a, v) => a + v, 0);
@@ -105,7 +107,7 @@
       if (h < S.scanned) { ans++; if (err(b, h, 4) <= TAU) within++; }
       else if (G.hours[b].indexOf(h) >= 0 && G.hours[b].indexOf(h) < S.k[b] || S.sent.has(b * NH + h)) { ans++; within++; }
     }
-    const warm = Math.min(Q, Math.floor(t / WARM)), cold = Math.min(Q, Math.floor(t / COLD));
+    const exact = Math.min(Q, Math.floor(t / EXACT + 1e-6)), gur = Math.min(Q, Math.floor(t / GUROBI));
     const row = (name, cls, a, w, note) => `<div class="rc-row ${cls}"><span class="rc-name">${name}</span><span class="rc-track">` +
       (w !== null ? `<span class="rc-bar exact" style="width:${(100 * w / Q).toFixed(2)}%"></span><span class="rc-bar approx" style="width:${(100 * (a - w) / Q).toFixed(2)}%"></span>` :
         `<span class="rc-bar exact" style="width:${(100 * a / Q).toFixed(2)}%"></span>`) +
@@ -113,16 +115,16 @@
     const done = p >= P2;
     $("race-bars").innerHTML = `<div class="rc-row rc-head"><span></span><span>queries answered of ${Q.toLocaleString("en-US")}</span><span></span><span></span></div>` +
       row("Ours", "ours", ans, within, done ? `done at ${hm(T_END)}` : p < P1 ? `${S.k.filter(v => v === 4).length} of 50 buses built` : `${S.scanned} of 100 hours scanned`) +
-      row("Warm sweep", "", warm, null, warm >= Q ? `done at ${hm(Q * WARM)}` : `needs ${hm(Q * WARM)}`) +
-      row("Cold solves", "", cold, null, `needs ${hm(Q * COLD)}`);
+      row("Exact sweep", "", exact, null, exact >= Q ? `done at ${hm(Q * EXACT)}` : `needs ${hm(Q * EXACT)}`) +
+      row("Gurobi, warm", "", gur, null, `needs ${hm(Q * GUROBI)}`);
     $("race-clock").textContent = "CPU time " + hm(t);
-    $("race-phase").innerHTML = done ? "<b>Done.</b> The baselines keep solving." : p < P1 ? "<b>Pass 1:</b> build the dictionaries, bus by bus" : "<b>Pass 2:</b> sentinels and scan, hour by hour";
+    $("race-phase").innerHTML = done ? "<b>Done.</b> The exact sweeps keep solving." : p < P1 ? "<b>Pass 1:</b> build the dictionaries, bus by bus" : "<b>Pass 2:</b> sentinels and scan, hour by hour";
     const c = S.cur;
     $("race-readout").innerHTML = done
       ? `Ours answered all 5,000 queries with ${events.filter(e => e.t1 > e.t0).length} exact solves in <b>${hm(T_END)}</b> of CPU time; <b>${(100 * within / Q).toFixed(1)}%</b> of the upper bounds are within \u03c4. ` +
-        `By then the warm sweep had answered <b>${Math.floor(T_END / WARM).toLocaleString("en-US")}</b> exactly; it needs ${fmt(Q * WARM / T_END, 1)}\u00d7 longer for all of them.`
+        `By then the exact sweep with the same solver had answered <b>${Math.floor(T_END / EXACT).toLocaleString("en-US")}</b>; it needs ${fmt(Q * EXACT / T_END, 1)}\u00d7 longer for all of them.`
       : p < P1 ? (c ? `Bus ${c.b + 1}, solve ${c.s + 1} of 4: ${c.s === 0 ? `the anchor hour, ${c.b === 0 ? "cold" : "warm from the previous bus's anchor"}` : `load rank ${c.h + 1}, where its stored columns disagree most`}. ${nsol} exact solves so far.` : `${nsol} exact solves so far.`)
-      : `Hour of load rank ${S.hour + 1}: ${cols[S.hour].sent.length ? `${sentText(S.hour)}; then the scan` : "none of the hour's 140 sentinels is in this group; the scan"} answers the other buses at 0.35 ms each.`;
+      : `Hour of load rank ${S.hour + 1}: ${cols[S.hour].sent.length ? `${sentText(S.hour)}; then the scan` : "none of the hour's 400 sentinels is in this group; the scan"} answers the other buses from their stored ratios.`;
   }
 
   function render() { const S = state(p); drawGrid(S); bars(S); $("race-t").value = p; }

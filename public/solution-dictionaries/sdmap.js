@@ -1,5 +1,5 @@
-// "Seven million answers": the Eastern full sweep (k = 4, 140 same-hour sentinels) on a map. Data from
-// export_sd_page.py: map_xy.bin (uint16 x, y per bus), map_lines.bin (uint16 x1, y1, x2, y2 per substation pair),
+// "Seven million answers": the Eastern high-load sweep (k = 4, 400 same-hour sentinels) on a map. Data from
+// fast_benchmark/export_page.py: map_xy.bin (uint16 x, y per bus), map_lines.bin (uint16 x1, y1, x2, y2 per substation pair),
 // map_states.json (state borders, us-atlas), all in one Albers equal-area frame; map_val.bin / map_stat.bin (uint8 per bus x 20 hours, every 5th load rank), detail.bin (float32 V[100], U[100],
 // R[4][100] for one seeded random bus per group) + detail.json. Hover a bus to find the nearest drill-down bus.
 (function () {
@@ -153,7 +153,7 @@
     for (let t = 0; t < 100; t++) { const e = Math.max(U[t] / Math.max(V[t], 1e-6) - 1, 0); if (e <= M.tau) within++; worst = Math.max(worst, e); }
     const rt = DJ.runtime[k].filter(v => v !== null), tot = rt.reduce((a, b) => a + b, 0);
     $("map-detail-t").innerHTML = `Bus in group ${k + 1} of ${M.detail_n.toLocaleString("en-US")}: <b>${within}</b> of 100 hours within \u03c4, worst error ${fmt(100 * worst, 2)}%; ` +
-      `${hs.length} solves at load ranks ${hs.map(t => t + 1).join(", ")} (${fmt(tot, 0)} s in total).`;
+      `${hs.length} solves at load ranks ${hs.map(t => t + 1).join(", ")} (${fmt(1000 * tot, 0)} ms in total).`;
   }
   function niceStep(s) { const p = 10 ** Math.floor(Math.log10(s)), f = s / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 
@@ -201,7 +201,7 @@
     DJ = dj; DJ.rows.forEach((r, k) => detRow.set(r, k));
     $("map-hour").max = H - 1; $("map-hour").value = hi;
     resize(); bind(); legend(); readout(); draw();
-    sel = DJ.rows[525];                                // default: a bus whose scan has visible gaps (69 of 100 hours within tau)
+    sel = DJ.rows[305];                                // default: a bus whose scan has visible gaps (71 of 100 hours within tau)
     draw(); detail(); await loadDetail(); detail();
   }
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); init().catch(e => { out.textContent = "Could not load the map data (" + e.message + ")."; }); } }, { rootMargin: "400px" });

@@ -27,9 +27,9 @@ image = "/liftflow/figures/thumb.png"
 link = "https://mhaomou.github.io/liftflow/"
 
 [[items]]
-title = "Millions of Large-Scale LPs in One Pass"
-subtitle = "Solve a few linear programs of the workload, bound the rest"
-content = "Answer every linear program of a large parametric family from a few stored solutions, with calibrated value bounds: 7 million hosting-capacity LPs of the U.S. Eastern Interconnection test system, 96% within 0.1% of optimal, at 64x fewer CPU-hours than cold solves."
+title = "Half a Billion Linear Programs on a Laptop"
+subtitle = "Solve a small fraction of the workload exactly, bound the rest"
+content = "Bound the optimal value of every linear program in a large parametric family from a few stored solutions: 615 million hosting-capacity LPs of the U.S. Eastern Interconnection test system, 99.5% of the bounds within 0.1% of optimal, in 26 CPU-hours on a server or 3.2 hours on a laptop."
 tags = ["Optimization", "Linear programming", "Power systems", "Machine learning"]
 image = "/solution-dictionaries/figures/thumb.png"
 link = "https://mhaomou.github.io/solution-dictionaries/"

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Answering Millions of Large-Scale LPs in One Pass with Value Bounds</title>
-<meta name="description" content="A ratio scan over a few stored optimizers bounds the optimal value of every LP in a large parametric family from above, and a few random exact solves per batch calibrate a lower bound. 7 million hosting-capacity LPs of the U.S. Eastern Interconnection, 96% within 0.1%, at 64x fewer CPU-hours than cold solves.">
-<meta property="og:title" content="Answering Millions of Large-Scale Linear Programs in One Pass with Value Bounds">
-<meta property="og:description" content="Solve a few LPs of the workload, scan the rest: 7 million hosting-capacity LPs of the U.S. Eastern Interconnection, 96% within 0.1%, at 64x fewer CPU-hours than cold solves.">
+<title>Half a Billion Linear Programs on a Laptop</title>
+<meta name="description" content="Compress the workload, not the LP: solve a small fraction of a large family of linear programs exactly, bound every other optimal value from the stored solutions, and calibrate the bounds with a few random solves. 615 million hosting-capacity LPs of the U.S. Eastern Interconnection test system in 26 CPU-hours on a server, or 3.2 hours on a laptop.">
+<meta property="og:title" content="Half a Billion Linear Programs on a Laptop">
+<meta property="og:description" content="Solve 0.6% of 615 million linear programs exactly and bound the rest: 99.5% of the bounds within 0.1% of the optimal value, in 26 CPU-hours on a server or 3.2 hours on a laptop.">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -28,7 +28,7 @@ tr.ours td.best { background: var(--light); }
 .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px; text-align: center; }
 .stat .v { font-size: 30px; font-weight: 700; color: var(--dark); line-height: 1.1; }
 .stat .k { font-size: 15.5px; color: var(--muted); line-height: 1.35; margin-top: 4px; }
-@media (max-width: 760px) { .demo { grid-template-columns: 1fr; gap: 8px; } .stats { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .demo { grid-template-columns: minmax(0, 1fr); gap: 8px; } .legend .it { white-space: normal !important; } .stats { grid-template-columns: 1fr 1fr; } }
 .demo { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; align-items: start; margin: 12px 0 8px; }
 .demo svg { width: 100%; height: auto; display: block; cursor: crosshair; }
 .demo svg text { font-family: "Latin Modern Roman", Georgia, serif; fill: #4a4a4a; font-size: 13px; }
@@ -41,6 +41,7 @@ tr.ours td.best { background: var(--light); }
 .dot-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1F4E79; vertical-align: middle; margin-right: 4px; }
 .legend { font-size: 15.5px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
 .sw { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin: 0 4px 0 2px; }
+.katex-display { overflow-x: auto; overflow-y: hidden; }
 /* animated figures */
 .controls .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .controls .seg button { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 3px 12px; cursor: pointer; color: var(--fg); }
@@ -86,8 +87,8 @@ tr.ours td.best { background: var(--light); }
 <body>
 
 <header class="container title-block">
-  <h1 class="title">Answering Millions of Large-Scale Linear Programs<br>in One Pass with Value Bounds</h1>
-  <p class="subtitle">Solve a few LPs of the workload, scan the rest: upper bounds from stored optimizers, lower bounds from random sentinels</p>
+  <h1 class="title">Half a Billion Linear Programs<br>on a Laptop</h1>
+  <p class="subtitle">Solve a small fraction of the workload exactly and bound the rest: upper bounds from stored optimizers, lower bounds from random sentinels</p>
   <p class="authors"><a href="/">Minghao Mou</a></p>
   <p class="affil">Elmore Family School of Electrical and Computer Engineering, Purdue University</p>
   <nav class="links" aria-label="Project links">
@@ -99,22 +100,34 @@ tr.ours td.best { background: var(--light); }
 </header>
 
 <div class="container wide teaser">
-  <img src="figures/construction.svg" style="max-width:900px;margin:0 auto" alt="Left: the workload grid of normalizations (rows) and objectives (columns); each normalization is solved at the anchor objective and a few coverage objectives, groups of normalizations share one solver model, and all other cells are answered by the ratio scan. Right: one disagreement step on a one-dimensional slice of objectives: the scan, the minimum of the stored predictions, leaves a gap on an unsolved piece, and candidate objectives are scored by how much the stored columns disagree about the change in value.">
-  <p class="caption"><b>Building the dictionary.</b> (a) On the workload grid of normalizations \(a_i\) (rows, e.g., buses) and objectives \(c_t\) (columns, e.g., hours), each normalization is solved at a reference objective \(c_{t_0}\) (dark), then at a few coverage objectives (orange); white cells are answered by the ratio scan. Each group of normalizations shares one LP loaded in the exact solver, edited in place, so every solve after the first is warm. (b) One disagreement step: the scan, the minimum of the stored predictions \(f_1,f_2\) (dashed), leaves a gap (red) on an unsolved piece of the value \(V\) (grey). At a candidate \(c_t\), \(\Delta_1\) and \(\Delta_2\) are the changes the two columns predict from \(c^{(w)}\); their spread scores \(c_t\), and the highest score is solved next.</p>
+  <img src="figures/construction.svg" style="max-width:900px;margin:0 auto" alt="Left: the workload grid of normalizations (rows) and objectives (columns); each normalization is solved at the anchor objective and at the objectives picked by the selection rule, groups of normalizations share one solver model, and all other cells are answered by the ratio scan. Right: one disagreement step on a one-dimensional slice of objectives: the scan leaves a gap on an unsolved piece, and candidate objectives are scored by how much the stored columns disagree about the change in value.">
+  <p class="caption"><b>Building the dictionary</b> on the workload grid of normalizations \(a_i\) (rows, e.g., buses) and objectives \(c_t\) (columns, e.g., hours). (a) Each normalization is solved at a reference objective \(c_{t_0}\) (dark), then at the objectives picked by a selection rule (orange); white cells are answered by the ratio scan. Each group of normalizations shares one LP in the exact solver, edited in place, so every solve after the first is warm. (b) One step of disagreement selection, one of four rules we use: the scan, the minimum of the predictions \(f_1,f_2\) (dashed), leaves a gap (red) on an unsolved piece of the value \(V\) (grey). At a candidate \(c_t\), \(\Delta_1\) and \(\Delta_2\) are the changes the two columns predict from \(c^{(w)}\); their spread scores \(c_t\), and the largest is solved next.</p>
 </div>
 
 <main class="container">
 
 <section>
   <h2>Overview</h2>
-  <p>Planning studies often need the optimal value of <em>every</em> linear program in a large parametric family: how much additional load each bus of a power grid can serve at each hour (<span class="hl">hosting capacity</span><cite data-key="gu2025flexible,ren2026vrt"></cite>), or how much traffic a network can route under many demand patterns<cite data-key="smith1994sndlib"></cite>. Solving one such LP is routine; solving all of them is not. Hosting capacity on the U.S. Eastern Interconnection over a hundred high-load hours defines millions of LPs with hundreds of thousands of variables each, and an exact sweep costs 3 CPU-years with warm starts and 29 without. Solvers and learning-to-optimize methods speed up each <em>solve</em>, and still run a solver on every query.</p>
-  <p>We instead compress the <span class="hl">workload</span>, the set of LPs whose values are required. The LPs ask how far a right-hand side of constraints can move along a direction while staying feasible (hosting capacity, network throughput, and, after reformulation, any LP family varying only the right-hand side). Their duals share one polyhedral cone, so every optimizer computed for one query bounds the value of all the others.</p>
+  <p>Planning studies often need the optimal value of <em>every</em> linear program (LP) in a large parametric family: how much new load each bus of a power grid can serve in each hour (<span class="hl">hosting capacity</span><cite data-key="gu2025flexible,ren2026vrt"></cite>), or how much more traffic a network can carry under many demand patterns<cite data-key="smith1994sndlib"></cite>. Solving one such LP is easy; solving all of them is not. The hosting capacities of the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> over a year are 615 million LPs with about \(2.2\times10^5\) dual variables each. Learning-to-optimize methods mostly speed up each <em>solve</em> and still call a solver for every LP.</p>
+  <p>We instead compress the <span class="hl">workload</span>, the set of LPs to solve. The LPs ask how far a right-hand side can move along a direction while the constraints stay feasible, a form that covers any LP family with finite optimal values in which only the right-hand side varies. Their duals share one polyhedral cone, so a few exact solves bound the values of all the others.</p>
   <div class="stats">
-    <div class="stat"><div class="v">7.0M</div><div class="k">hosting-capacity LPs of the U.S. Eastern Interconnection</div></div>
-    <div class="stat"><div class="v">96.3%</div><div class="k">of upper bounds within \(\tau=0.1\%\) of the value</div></div>
-    <div class="stat"><div class="v">64&times;</div><div class="k">fewer CPU-hours than cold solves (6.0&times; fewer than a warm-started exact sweep)</div></div>
-    <div class="stat"><div class="v">0.35&nbsp;ms</div><div class="k">per query once built, \(3.5\times10^4\times\) faster than a warm-started solve</div></div>
+    <div class="stat"><div class="v">615M</div><div class="k">hosting-capacity LPs: 70,046 buses at all 8,784 hours of a year, 0.6% solved exactly</div></div>
+    <div class="stat"><div class="v">99.5%</div><div class="k">of upper bounds within \(\tau=0.1\%\) of the optimal value</div></div>
+    <div class="stat"><div class="v">43&times;</div><div class="k">fewer CPU-hours than a projected exact sweep with the same solver (26 vs. 1,096)</div></div>
+    <div class="stat"><div class="v">3.2&nbsp;h</div><div class="k">of wall time for the whole year on a laptop with 8 threads and 16&nbsp;GB of memory</div></div>
   </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cost of the 615M LPs</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      <tr><td>Cold exact solves, Gurobi</td><td class="num">2,566 CPU-years</td></tr>
+      <tr><td>Warm-started exact sweep, Gurobi</td><td class="num">242 CPU-years</td></tr>
+      <tr><td>Exact sweep with line generation, Gurobi</td><td class="num">65 CPU-years</td></tr>
+      <tr><td>GPU first-order solver (PDLP<cite data-key="applegate2021pdlp"></cite>)</td><td class="num">1,678 GPU-years</td></tr>
+      <tr class="sep"><td>Exact sweep, our specialized solver</td><td class="num">1,096 CPU-hours</td></tr>
+      <tr class="ours"><td><b>Ours</b>, same solver</td><td class="num best">26 CPU-hours (3.2 h on a laptop)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">Top four rows: mean time per LP at high-load hours, times 615M. Exact sweep: projected from 256 buses solved at every hour during our run. Ours: measured on 32 server threads, and separately on the laptop; it is approximate, the exact solvers are not (PDLP: at its default tolerance).</p>
 </section>
 
 <section>
@@ -123,12 +136,19 @@ tr.ours td.best { background: var(--light); }
   $$V(a,c)=\min_{z\in\mathcal K}\{c^\top z:\ a^\top z\ge 1\},\qquad \mathcal K=\{z\ge0:\ A^\top z=0\}.$$
   Across a workload only the <em>normalization</em> \(a\) (e.g., the bus that receives new load) and the <em>objective</em> \(c\) (e.g., the hour's demands and limits) change; the cone \(\mathcal K\) is shared. Any LP family with a fixed objective and a varying right-hand side can be written this way.</p></div>
   <div class="three">
-    <div><h3>1. Ratio scan</h3><p>Stored optimizers \(z_1,\dots,z_J\in\mathcal K\) of solved queries form a restricted master<cite data-key="dantzig1960decomposition"></cite>. With one normalization constraint it needs no LP solver: by the Charnes&ndash;Cooper form<cite data-key="charnes1962fractional"></cite>, its value is the best column ratio, an upper bound on \(V\). Storing only the ratios takes 0.2&nbsp;GB on Eastern, instead of 0.5&nbsp;TB of columns.</p></div>
-    <div><h3>2. Disagreement selection</h3><p>Each normalization is solved at a reference objective, then at the \(k-1\) objectives where its stored columns disagree most about the change in value: query by committee<cite data-key="seung1992qbc"></cite> with the stored optimizers as the committee. The rule uses no labels, so every exact solve answers a query of the workload.</p></div>
-    <div><h3>3. Batch sentinels</h3><p>In each batch of queries that share an objective, a few <em>sentinel</em> queries drawn uniformly at random are also solved exactly. An order statistic \(\hat q\) of the scan's relative errors on them turns the upper bound into an interval, with a finite-sample guarantee in every batch<cite data-key="wieczorek2023design,sedransk1978quantiles"></cite>.</p></div>
+    <div><h3>1. Ratio scan</h3><p>An optimizer \(z_j\) stored from one query is, after rescaling, feasible for every query with \(a^\top z_j&gt;0\), so its objective there bounds \(V\) from above. The best such bound over all conic combinations of stored optimizers is a minimum of ratios<cite data-key="charnes1962fractional"></cite> and needs no LP solver.</p></div>
+    <div><h3>2. Choosing the solves</h3><p>Each normalization is solved at \(k\) objectives picked by a <em>selection rule</em> that uses no labels. The rule affects accuracy and cost, not validity, and none we tried is best on every workload, so we treat it, like \(k\), as a hyperparameter to tune on a few normalizations.</p></div>
+    <div><h3>3. Batch sentinels</h3><p>In each batch of queries that share an objective, \(n\) <em>sentinel</em> queries drawn uniformly at random are also solved exactly. An order statistic \(\hat q\) of the scan's relative errors on them turns the upper bound into an interval, with a finite-sample guarantee in every batch<cite data-key="wieczorek2023design,sedransk1978quantiles"></cite>.</p></div>
   </div>
   $$U(a,c)=\min_{j:\,a^\top z_j>0}\ \frac{c^\top z_j}{a^\top z_j}\ \ \ge\ V(a,c),\qquad L(a,c)=\frac{U(a,c)}{1+\hat q}.$$
-  <p>The randomness behind the lower bound is the sentinel draw, not the data, so the guarantee holds <span class="hl">in every batch</span>, even when objectives, constraints, or the dictionary drift between batches. The winning column also gives a feasible solution \(z_w/a^\top z_w\) of the query with objective \(U\). In learning terms, the dictionary is an instance-based model trained by active learning on the workload itself, and the sentinels are its calibration set.</p>
+  <p>With \(I\) normalizations and \(T\) objectives, at most \(Ik+Tn\) exact solves replace \(IT\). The randomness behind the lower bound is the sentinel draw, not the data, so the guarantee holds <span class="hl">in every batch</span>, even when objectives, constraints, or the dictionary drift between batches. When the columns are stored, the winning one also gives a feasible solution \(z_w/a^\top z_w\) of the dual query with objective \(U\).</p>
+  <h3>Four selection rules</h3>
+  <ul>
+    <li><b>Random</b> draws objectives uniformly.</li>
+    <li><b>Farthest points</b> adds the objective farthest from those already chosen, which protects the worst case.</li>
+    <li><b>Centers plus tail</b> takes the medoids of a \(k\)-means clustering and a few objectives from a tail that they miss, such as the hours of lowest load. The Eastern year uses this rule.</li>
+    <li><b>Disagreement</b> solves next where a normalization's stored columns disagree most about the change in value: query by committee<cite data-key="seung1992qbc"></cite> with the stored optimizers as the committee.</li>
+  </ul>
 
   <figure class="anim breakout" id="race-demo">
     <div class="demo">
@@ -145,7 +165,7 @@ tr.ours td.best { background: var(--light); }
         <div class="legend"><span class="it"><span class="sq" style="background:#1F4E79"></span>exact solve</span> <span class="it"><span class="sq" style="background:#fff;border:1.5px solid #1F4E79"></span>sentinel</span> <span class="it"><span class="sq" style="background:#BDD7EE"></span>scan within \(\tau\)</span> <span class="it"><span class="sq" style="background:#E69F00"></span>within 1%</span> <span class="it"><span class="sq" style="background:#C0392B"></span>beyond 1%</span> <span class="it"><span class="sq" style="background:#f2f2f2"></span>not answered yet</span></div>
       </div>
     </div>
-    <p class="caption"><b>One pass over a group.</b> The 50 buses of one Eastern group (the group of median accuracy, 97.8% within \(\tau\)) at the 100 hours, replayed with the measured one-thread solve times of the full sweep. <em>Pass 1, bus by bus:</em> the shared LP solves the bus's anchor hour (load rank 1), warm-started from the previous bus's anchor, then, one at a time, the three hours where the bus's stored columns disagree most; then it moves to the next bus. <em>Pass 2, hour by hour:</em> the hour's sentinels are solved exactly, and the scan answers every other bus. The 140 sentinels of an hour are drawn from all 70,046 buses, so only 11 of the 14,000 fall in this group. Colors are the scan's error against the exact value. Scanning with only the first \(k=1,2,3,4\) solves per bus puts 83.1%, 89.7%, 96.9%, and 97.8% of this group's queries within \(\tau\). The replay follows the order of the algorithm; pass 2 is slowed down to be visible, and our run solved each sentinel right after its bus's dictionary, which changes no draw. Warm-sweep and cold-solve progress is projected from their mean time per query in the table below (12.4&nbsp;s and 131.5&nbsp;s). This group cost 3.8 CPU-hours, more than the mean group (2.9).</p>
+    <p class="caption"><b>One pass over a group.</b> A small version of the sweep that fits on a screen: 50 buses of the Eastern system at the 100 hours of highest load, with \(k=4\) disagreement-selected solves per bus (a group of median accuracy), replayed with the measured solve times. <em>Pass 1, bus by bus:</em> the shared LP solves the bus's anchor hour (load rank 1), warm-started from the previous bus's anchor, then, one at a time, the three hours where the bus's stored columns disagree most. <em>Pass 2, hour by hour:</em> the hour's sentinels are solved exactly, and the scan answers every other bus. The 400 sentinels of an hour are drawn from all 70,046 buses, so only 53 solves fall in this group. Colors are the scan's error against the exact value. Scanning with only the first \(k=1,2,3,4\) solves per bus puts 78.1%, 90.3%, 95.8%, and 97.4% of this group's queries within \(\tau\). The replay follows the order of the algorithm, and pass 2 is slowed down to be visible; our run solved each sentinel right after its bus's dictionary, which changes no draw. <em>Exact sweep:</em> the same solver on every query, with this group's measured time spread evenly. <em>Gurobi, warm:</em> projected from its mean of 12.4&nbsp;s per query. Taking the minimum of the stored ratios is not charged.</p>
   </figure>
 </section>
 
@@ -181,11 +201,12 @@ tr.ours td.best { background: var(--light); }
   <div class="table-wrap"><table>
     <thead><tr><th>Result</th><th>Statement</th></tr></thead>
     <tbody>
-      <tr><td>Minimum-ratio form</td><td>The restricted master equals the best column ratio, \(\min_j c^\top z_j/a^\top z_j\ge V(a,c)\); the same formula over the extreme rays of \(\mathcal K\) gives \(V\).</td></tr>
+      <tr><td>Minimum-ratio form</td><td>The best bound from all conic combinations of the stored optimizers equals the best column ratio, \(\min_j c^\top z_j/a^\top z_j\ge V(a,c)\); the same formula over the extreme rays of \(\mathcal K\) gives \(V\).</td></tr>
       <tr><td>Varying objective (fixed \(a\))</td><td>\(V(a,\cdot)\) is concave and piecewise linear, and each column is a tangent plane at its solved objective: the scan is a tangent-plane model. It is <span class="hl">exact on every piece whose interior contains a solved objective</span>, whichever optimizer is stored, and elsewhere its error is at most the change in normalized rays times the distance to a solved objective. Difficulty is set by the number of pieces the objectives visit, not by the dimension.</td></tr>
       <tr><td>Varying normalization (fixed \(c\))</td><td>\(1/V(\cdot,c)\) is convex and piecewise linear, and the scan is a cutting-plane model of it<cite data-key="kelley1960cutting"></cite>, exact on the normal cones that contain a solve. Solving nearby normalizations does not shrink the error, and in the worst case a dictionary exact at all unit normalizations needs <span class="hl-red">one column per normalization</span>: the cost grows with their number.</td></tr>
       <tr><td>Value-triggered dictionaries</td><td>When some labels are known, appending a solve only where the scan misses its label by more than \(\tau\) is a stable sample compression scheme<cite data-key="hanneke2021stablecompression"></cite>: the miss probability is at most \(\tfrac{4}{N}(6|\mathcal T|+\log\tfrac{e}{\delta})\), where \(|\mathcal T|\) counts stored columns and is at most the number of pieces visited.</td></tr>
-      <tr><td>Batch-conditional validity</td><td>Fix the batch and the dictionary. With \(m=\lceil(n+1)(1-\alpha)\rceil\), a uniform non-sentinel query is covered with probability at least \(1-\alpha\); with a hypergeometric choice of \(m\), with probability \(1-\delta\) over the sentinels at least a \(1-\beta N/(N-n)\) fraction of the batch is covered (PAC).</td></tr>
+      <tr><td>Batch-conditional validity</td><td>Fix the batch and the dictionary. With \(m=\lceil(n+1)(1-\alpha)\rceil\), a uniform non-sentinel query is covered with probability at least \(1-\alpha\); with a hypergeometric choice of \(m\), with probability at least \(1-\delta\) over the sentinels, at least a \(1-\beta N/(N-n)\) fraction of the non-sentinels is covered (PAC).</td></tr>
+      <tr><td>Number of exact solves</td><td>At most \(Ik+Tn\) of the \(IT\) queries are solved exactly. For objectives in a fixed compact set that stay uniformly feasible, the \(k\) (with farthest points) and \(n\) sufficient for a given error and coverage do not depend on \(I\) or \(T\), so the solved fraction \(k/T+n/I\) <span class="hl">vanishes as both grow</span>.</td></tr>
     </tbody>
   </table></div>
   <figure class="mid">
@@ -212,25 +233,47 @@ tr.ours td.best { background: var(--light); }
 </section>
 
 <section>
-  <h2>Results: the U.S. Eastern Interconnection</h2>
-  <p>Hosting capacity at each of the <b>70,046</b> non-slack buses of the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> (68,666 rated branches, 8,561 generators) at the <b>100</b> highest-load hours of 2016: 7,004,600 LPs whose dual has 224,501 variables, with ground truth from a prior exact sweep. The full sweep builds dictionaries for all 1,401 groups of up to 50 buses with \(k=4\) disagreement-selected solves per bus and draws 140 same-hour sentinels per hour. All solves use Gurobi 12 with one thread.</p>
+  <h2>Results: a Year of the Eastern Interconnection</h2>
+  <p>A query asks how many MW of new load a bus can take in an hour before a line or generator limit binds, on the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> (68,666 rated branches, 8,561 generators): <b>70,046</b> buses times the <b>8,784</b> hours of 2016. The sweep solves 51,826 buses at the same \(k=48\) hours (32 centers of demand and 16 low-load hours); the other 18,220 are dead ends of the network, whose values follow in closed form. It draws \(n=140\) sentinels per hour, and each sentinel's optimizer joins its bus's dictionary at all other hours. Our method and the exact sweep use the same C++ dual simplex, specialized to hosting capacity.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Method</th><th class="num">Within \(\tau\)</th><th class="num">Online (s)</th><th class="num">CPU-h</th><th class="num">Cov.</th><th class="num">Short. (%)</th><th class="num">Cert.</th></tr></thead>
+    <thead><tr><th>Method</th><th class="num">Within \(\tau\)</th><th class="num">CPU-h</th><th class="num">Cov.</th><th class="num">Short. (%)</th><th class="num">Cert.</th></tr></thead>
     <tbody>
-      <tr><td>Dual simplex, cold</td><td class="num">1</td><td class="num">131.5</td><td class="num">\(2.6\times10^5\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr><td>Margin LP, warm</td><td class="num">1</td><td class="num">77.0</td><td class="num">\(1.5\times10^5\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr><td>Warm sweep (main exact baseline)</td><td class="num">1</td><td class="num">12.4</td><td class="num">\(2.4\times10^4\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr><td>PDLP, GPU (cuOpt)</td><td class="num">0.9</td><td class="num">86 GPU-s</td><td class="num">\(1.7\times10^5\) GPU-h</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr>
-      <tr class="sep"><td>Per-bus fit, same labels</td><td class="num second">0.254</td><td class="num best">\(2\times10^{-8}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.945</td><td class="num">6.1</td><td class="num">0.01</td></tr>
-      <tr><td>Regression, same labels</td><td class="num">0.127</td><td class="num">\(5\times10^{-7}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.946</td><td class="num">4.5</td><td class="num">0.01</td></tr>
-      <tr><td>Regression, 10% of buses</td><td class="num">0.010</td><td class="num">\(3\times10^{-6}\)</td><td class="num best">\(8.7\times10^2\)</td><td class="num">0.943</td><td class="num">61</td><td class="num">0</td></tr>
-      <tr><td>Graph neural network, same labels</td><td class="num">0.141</td><td class="num second">\(3\times10^{-7}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.945</td><td class="num second">3.8</td><td class="num">0.01</td></tr>
-      <tr><td>Certified primal&ndash;dual proxies<cite data-key="klamkin2025selfcertifying"></cite></td><td class="num">0.035</td><td class="num">15</td><td class="num">\(3.2\times10^4\)</td><td class="num">1</td><td class="num">20</td><td class="num">0.002</td></tr>
-      <tr class="sep ours"><td><b>Ours</b>, \(k=4\), \(n=140\)</td><td class="num best">0.963</td><td class="num">\(3.5\times10^{-4}\)</td><td class="num second">\(4.0\times10^3\)</td><td class="num">0.949</td><td class="num best">0.072</td><td class="num best">0.86</td></tr>
-      <tr class="ours"><td><b>Ours</b> + warm sweep of 10% of buses (simulated)</td><td class="num">0.983</td><td class="num">\(3.5\times10^{-4}\)</td><td class="num">\(6.3\times10^3\)</td><td class="num">0.953</td><td class="num">0.041</td><td class="num">1.00</td></tr>
+      <tr><td>Gurobi, cold</td><td class="num">1</td><td class="num">\(2.2\times10^7\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr><td>Gurobi, warm sweep</td><td class="num">1</td><td class="num">\(2.1\times10^6\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr><td>Gurobi, line generation</td><td class="num">1</td><td class="num">\(5.7\times10^5\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr><td>PDLP, GPU (cuOpt)</td><td class="num">0.9</td><td class="num">\(1.5\times10^7\) GPU-h</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr>
+      <tr><td><b>Exact sweep</b>, our solver (main baseline)</td><td class="num">1</td><td class="num">1,096</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+      <tr class="sep"><td>Per-bus line, same solves</td><td class="num">0.251</td><td class="num">25</td><td class="num">0.989</td><td class="num">4.5</td><td class="num">0.01</td></tr>
+      <tr><td>Per-bus kernel fit, same solves</td><td class="num">0.413</td><td class="num">25</td><td class="num">0.974</td><td class="num">1.3</td><td class="num">0.01</td></tr>
+      <tr><td>MLP, same solves</td><td class="num">0.393</td><td class="num">25</td><td class="num">0.974</td><td class="num">1.5</td><td class="num">0.01</td></tr>
+      <tr><td>Graph neural network, same solves</td><td class="num">0.442</td><td class="num">25</td><td class="num">0.976</td><td class="num">1.1</td><td class="num">0.01</td></tr>
+      <tr class="sep"><td>Learned projection<cite data-key="sakaue2024projection"></cite>, \(K=10\)</td><td class="num">0.804</td><td class="num">275</td><td class="num">0.960</td><td class="num">0.24</td><td class="num">0</td></tr>
+      <tr><td>Learned projection, \(K=47\)</td><td class="num">0.994</td><td class="num">958</td><td class="num">0.950</td><td class="num">0.022</td><td class="num">1.00</td></tr>
+      <tr class="sep ours"><td><b>Ours</b>, no sentinel columns</td><td class="num second">0.992</td><td class="num">25</td><td class="num">0.947</td><td class="num">0.023</td><td class="num">0.98</td></tr>
+      <tr class="ours"><td><b>Ours</b></td><td class="num best">0.995</td><td class="num">26</td><td class="num">0.948</td><td class="num second">0.019</td><td class="num best">0.99</td></tr>
+      <tr class="ours"><td><b>Ours</b>, normalized scores</td><td class="num best">0.995</td><td class="num">26</td><td class="num">0.947</td><td class="num best">0.013</td><td class="num">0.98</td></tr>
     </tbody>
   </table></div>
-  <p class="caption" style="margin-top:-6px">All 7,004,600 LPs. Online: mean seconds per query once built (learned models batched on a GPU; ours one query, one thread). CPU-h: one-thread total including every exact solve, measured for ours and the learned models and projected from timed samples otherwise. Within \(\tau\): upper bound (point prediction for fits, regression, and the GNN) within 0.1% of the value. Cov., Short. (median \((V-L)/V\)), and Cert. (certified at \(\tau\)) use PAC sentinels with \(\beta=0.1\), \(\delta=0.05\); coverage is near 0.95 (target 0.90) for every sentinel-calibrated method, so Short. and Cert. measure interval width. Shading: best and second best among measured inexact methods.</p>
+  <p class="caption" style="margin-top:-6px">All 615,284,064 LPs. CPU-h includes every column and sentinel solve: measured for ours, charged alike to the value models, projected for the exact solvers, PDLP, and the projections. Within \(\tau\): upper bound (value models: prediction) within 0.1% of the value, on the 1.2 million random LPs solved as sentinels. Cov. and Short. (median \((V-L)/V\)): on 2,180 pilot buses with exact values at every hour. Cert.: fraction of hours certified at \(\tau\) (normalized scores: of queries). Sentinels: \(\beta=0.1\), \(\delta=0.05\), \(m=133\). PDLP: accuracy on 10 queries, not a bound. The projections were run on 100 random hours and 400 pilot buses, where ours gives 0.997, 0.949, 0.017, and 1.00, and are not shaded. Shading: best and second best among inexact methods.</p>
+  <figure class="small">
+    <img src="figures/year.svg" alt="Left: within-tau rate against the number of solves per bus for random hours, farthest points, disagreement, and centers plus tail. Right: within-tau rate and coverage of the lower bound against total load, with the 27 hours below 90 percent marked at the lowest and highest loads.">
+    <p class="caption"><b>(a)</b> Within-\(\tau\) rate against the solves per bus \(k\) on 800 held-out pilot buses, without sentinel columns: random hours (circles), farthest points (triangles), disagreement (squares), and centers plus tail (star). <b>(b)</b> All 8,784 hours in 24 groups by total load: within-\(\tau\) rate (circles) and coverage of \(L\) (squares) on the pilot buses; small triangles: the 27 hours whose within-\(\tau\) rate is below 90%; dashed: coverage target.</p>
+  </figure>
+  <div class="takeaways">
+    <h3>Takeaways</h3>
+    <ul>
+      <li><b>43&times; less work than solving everything.</b> The year takes 26 CPU-hours on a server, 55 minutes on 32 threads, against a projected 1,096 for the exact sweep with the same solver (95% interval of the ratio: 38&ndash;47&times;). This leaves out a one-time pilot of about 30 CPU-hours that chose the selection rule.</li>
+      <li><b>It fits on a laptop.</b> A full rerun on an Apple M1 Pro took 3 hours and 11 minutes with at most 6.9&nbsp;GB of memory, with the same accuracy.</li>
+      <li><b>Accurate almost everywhere.</b> The p95 and p99 errors are 0.026% and 0.069%. Accuracy drops at the ends of the load range: the worst hour, at low load, has 66% of buses within \(\tau\), and the largest error on the pilot buses is 30%.</li>
+      <li><b>Stored solves beat models fit to them.</b> Value models trained on the same exact solves are within \(\tau\) on 25&ndash;44% of queries; the same sentinels make them cover, with median shortfalls 60&ndash;239&times; larger.</li>
+      <li><b>Lower bounds hold per batch.</b> 99.0% of hours are certified at \(\tau\). On the pilot buses, coverage averages 0.948 and is at least 0.90 in 98.5% of hours.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>A Closer Look: the 100 Highest-Load Hours</h2>
+  <p>At the 100 hours of highest load, the exact value of all 7,004,600 LPs is known from an earlier sweep, so every bound can be checked. A separate sweep of these hours alone, with \(k=4\) disagreement-selected solves per bus and 400 sentinels per hour, is within \(\tau\) on <b>96.1%</b> of queries (94.1% in the worst hour) and certifies 99% of hours in 3.9 CPU-hours. With so few hours it saves only <b>5.9&times;</b> over the exact sweep. The two demos below use this sweep.</p>
 
   <figure class="anim breakout" id="map-demo">
     <div class="demo">
@@ -246,13 +289,8 @@ tr.ours td.best { background: var(--light); }
         <div class="legend"><span class="it"><span class="sw" style="border-top:3px solid #9a9a9a"></span>value \(V\)</span> <span class="it"><span class="sw" style="border-top:2px solid #E69F00"></span>scan \(U\)</span> <span class="it"><span class="sw" style="border-top:1.5px dashed #1F4E79"></span>stored columns</span> <span class="it"><span class="dot-d"></span>solve</span> <span class="it"><span class="sq" style="background:#fff;border:1.5px solid #C0392B"></span>sentinel</span></div>
       </div>
     </div>
-    <p class="caption"><b>Seven million answers on a map.</b> Every bus of the Eastern Interconnection test system at one of 20 of the 100 hours (every fifth by load), from the full sweep in the table. Buses sit at their substations' coordinates in the data set; the network is synthetic, so these are not real substations. The Eastern Interconnection leaves out most of Texas and the West. <em>Scan error</em> colors the upper bound's error; <em>lower-bound misses</em> marks where \(V&lt;L\) for the hour's sentinel draw, the misses the PAC guarantee allows. Zoom with + and &minus; and drag to pan. Click a bus to see one bus of its group (1,401 drill-down buses, one per group): its value over the 100 hours, its four stored columns' ratios, and their minimum, the scan, which is exact on every hour whose piece contains a solve.</p>
+    <p class="caption"><b>Seven million answers on a map.</b> Every bus of the Eastern Interconnection test system at one of 20 of the 100 hours (every fifth by load). Buses sit at their substations' coordinates in the data set; the network is synthetic, so these are not real substations. The Eastern Interconnection leaves out most of Texas and the West. <em>Scan error</em> colors the upper bound's error; <em>lower-bound misses</em> marks where \(V&lt;L\) for the hour's sentinel draw, the misses the PAC guarantee allows. Zoom with + and &minus; and drag to pan. Click a bus to see one bus of its group (1,037 drill-down buses, one per group): its value over the 100 hours, its four stored columns' ratios, and their minimum, the scan, which is exact on every hour whose piece contains a solve.</p>
   </figure>
-  <figure class="small">
-    <img src="figures/budget.svg" alt="Left: within-tau rate of the full sweep against median cumulative solve time per bus for k equal to one to four solves. Right: expected coverage of the lower bound per held-out hour, under past-hour and same-hour calibration, with per-hour within-tau bars.">
-    <p class="caption"><b>(a)</b> Within-\(\tau\) rate with the first \(k\) disagreement-selected solves per bus against their median cumulative time per bus: 75% with anchors alone, 87% at \(k=2\), 94% at \(k=3\), and 96% at \(k=4\), at a median of 171&nbsp;s per bus. <b>(b)</b> Expected coverage of \(L\) per held-out hour (dashed: target 0.9): calibrating on past hours (triangles) misses where the scan degrades; <span class="hl">same-hour sentinels (circles) hold in every hour</span>. Bars: per-hour within-\(\tau\) rate.</p>
-  </figure>
-
   <figure class="anim" id="sent-demo">
     <div class="demo">
       <div><svg id="sent-cdf" viewBox="0 0 560 300" role="img" aria-label="Distribution of scan errors at one hour, the sentinels' empirical distribution, and the calibrated quantile"></svg>
@@ -260,49 +298,52 @@ tr.ours td.best { background: var(--light); }
       <div class="controls">
         <label>Hour (by load rank)</label>
         <div class="seg" id="sent-hours"></div>
+        <label>Sentinels per hour</label>
+        <div class="seg" id="sent-n"><button type="button" data-n="140" class="on">140</button><button type="button" data-n="400">400</button></div>
         <button type="button" class="act" id="sent-draw" style="margin-top:12px">Draw 140 sentinels</button>
         <button type="button" class="act" id="sent-rep">Repeat 200 times</button>
         <button type="button" class="act ghost" id="sent-clear">Clear</button>
         <div class="readout" id="sent-readout" aria-live="polite"></div>
-        <div class="legend"><span class="it"><span class="sw" style="border-top:3px solid #9a9a9a"></span>all 70,046 queries</span> <span class="it"><span class="sw" style="border-top:1.6px solid #1F4E79"></span>140 sentinels</span> <span class="it"><span class="sw" style="border-top:1.6px solid #C0392B"></span>\(\hat q\) and its coverage</span><br><span class="it"><span class="sq" style="background:#BDD7EE;border:1px solid #1F4E79"></span>draws meeting the target</span> <span class="it"><span class="sq" style="background:#F4D6D2;border:1px solid #C0392B"></span>below it</span></div>
+        <div class="legend"><span class="it"><span class="sw" style="border-top:3px solid #9a9a9a"></span>all 70,046 queries</span> <span class="it"><span class="sw" style="border-top:1.6px solid #1F4E79"></span><span id="sent-leg-n">140</span> sentinels</span> <span class="it"><span class="sw" style="border-top:1.6px solid #C0392B"></span>\(\hat q\) and its coverage</span><br><span class="it"><span class="sq" style="background:#BDD7EE;border:1px solid #1F4E79"></span>draws meeting the target</span> <span class="it"><span class="sq" style="background:#F4D6D2;border:1px solid #C0392B"></span>below it</span></div>
       </div>
     </div>
-    <p class="caption"><b>Calibrating the lower bound.</b> The grey curve is the fraction of the hour's 70,046 queries whose scan error is at most \(x\), from the full sweep. A draw of \(n=140\) sentinels (ticks) gives its own staircase; \(\hat q\) is its \(m=133\)rd smallest error, and the lower bound \(L=U/(1+\hat q)\) covers the queries whose error is at most \(\hat q\): the grey curve at \(\hat q\). The PAC choice of \(m\) makes coverage at least \(1-\beta N/(N-n)\approx 0.90\) in at least 95% of draws; repeat the draw to see it. The hour is certified when \(\hat q\le\tau\).</p>
+    <p class="caption"><b>Calibrating the lower bound.</b> The grey curve is the fraction of the hour's 70,046 queries whose scan error is at most \(x\). A draw of \(n\) sentinels (ticks) gives its own staircase; \(\hat q\) is its \(m\)-th smallest error (\(m=133\) for \(n=140\), \(m=371\) for \(n=400\)), and the lower bound \(L=U/(1+\hat q)\) covers the queries whose error is at most \(\hat q\): the grey curve at \(\hat q\). This choice of \(m\) makes coverage at least \(1-\beta N/(N-n)\approx 0.90\) in at least 95% of draws; repeat the draw to see it. The hour is certified when \(\hat q\le\tau\), and more sentinels certify it more often.</p>
   </figure>
-  <div class="takeaways">
-    <h3>Takeaways</h3>
-    <ul>
-      <li><b>One pass, every exact solve answers a query.</b> Construction took 280,184 solves and 3,901 CPU-hours and the sentinels 119; the total, 2.1&nbsp;s per query, is 64&times; below cold solves and 6.0&times; below the warm sweep (95% intervals 57&ndash;73&times; and 5.4&ndash;6.6&times;).</li>
-      <li><b>Accurate in every hour.</b> 96.3% of upper bounds are within \(\tau\), at least 94.4% in every hour; the p95 and p99 errors are 0.075% and 0.30%. The winning column names the most binding line in 99.9% of 800 test queries.</li>
-      <li><b>Stored solves beat models fit to them.</b> Models trained on the same exact solves are within \(\tau\) on 13&ndash;25% of queries; the same sentinels make them cover, with median shortfalls 53&ndash;85&times; larger.</li>
-      <li><b>How many solves matters more than which.</b> Label-free selection rules differ by at most 2.6 points, and dictionaries built from labels on 60 hours per bus are less accurate (92.4%) than four label-free solves per bus (94.9%).</li>
-      <li><b>Lower bounds hold per batch.</b> Realized coverage (mean 0.949) meets its target in 99% of hours (guarantee: 95%); misses are mostly small (median overshoot 0.065%, 95% below 1%).</li>
-    </ul>
-  </div>
 </section>
 
 <section>
-  <h2>Other Families and Limits</h2>
+  <h2>Other Workloads</h2>
   <div class="two">
-    <div><h3>Texas: where warm starts compete</h3><p>On the 2,000-bus Texas grid, run with the Eastern method unchanged, the scan is within \(\tau\) on 97.1% of 199,900 queries and costs 7.6&times; less than the exact warm sweep. But that sweep takes only 1.1 CPU-hours and answers every query exactly: <span class="hl-red">on LPs this small, use the exact sweep</span>.</p></div>
-    <div><h3>Maximum concurrent flow</h3><p>On SNDlib networks<cite data-key="smith1994sndlib,commalab2026mmcf"></cite> with dictionaries built from labeled queries, the scan is within \(\tau\) on 93&ndash;100% of test queries at 196&ndash;1,088&times; Gurobi's online speed. Learned projections<cite data-key="sakaue2024projection,iwata2025projections"></cite> need 7&ndash;124 columns to match this accuracy and then reach at most 40&times;; LP compression<cite data-key="ye2026geometry"></cite> and other solvers reach at most 19&times;.</p></div>
+    <div><h3>Texas, a year</h3><p>On the 2,000-bus Texas grid<cite data-key="xu2021ustestdata"></cite> (17.6 million LPs), \(k=32\) farthest-point hours per bus put 96.6% of queries within \(\tau\) (78% in the worst hour) at 42&times; fewer CPU-seconds than the exact sweep, 24 against 1,000, with 140 sentinels per week included.</p></div>
+    <div><h3>Communication networks</h3><p>How much more can one node send to another while all measured demands are still routed? On all pairs and 9,000 to 48,000 snapshots of Abilene, G&Eacute;ANT<cite data-key="uhlig2006traffic"></cite>, and BRAIN, \(k=16\) solves per pair put 96.6&ndash;99.98% of queries within \(\tau\) at 32&ndash;58&times; fewer CPU-seconds. These LPs are small, so this shows that the method carries over, not that it saves much computing.</p></div>
   </div>
-  <figure class="small">
-    <img src="figures/sndlib.svg" alt="Fraction of test queries within tau against online speedup over Gurobi on three SNDlib networks, for exact solvers, learned baselines, and the ratio scan.">
-    <p class="caption">SNDlib: fraction of test queries within \(\tau\) against online speedup over Gurobi. Grey hollow: exact solvers; star: learned initial basis<cite data-key="fan2023basis"></cite>; both are always within \(\tau\).</p>
-  </figure>
-  <div class="two">
-    <div><h3>Hours across the year</h3><p>On 100 random hours outside the top 100 (1,000 buses), the scan is within \(\tau\) on 85% at \(k=4\) and 94% at \(k=8\), whose construction costs 3.0&times; less than the warm sweep; 70 sentinels per hour still meet the coverage target in 98% of hours but certify only 32%.</p></div>
-    <div><h3>Transfer across buses</h3><p>Columns rarely transfer between normalizations, as the theory predicts: among 39,800 ordered pairs of 200 Texas buses, the columns of one bus are within \(\tau\) for the other in some hour for only 4 pairs. This is why construction anchors every bus.</p></div>
-  </div>
+  <h3>No selection rule wins everywhere</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Workload</th><th class="num">\(k\)</th><th class="num">Random</th><th class="num">Farthest points</th><th class="num">Centers plus tail</th><th class="num">Disagreement</th></tr></thead>
+    <tbody>
+      <tr><td>Eastern, year</td><td class="num">48</td><td class="num">99.0 (43)</td><td class="num">96.7 (50)</td><td class="num best">99.2 (65)</td><td class="num">94.4 (50)</td></tr>
+      <tr><td>Eastern, 100 high-load hours</td><td class="num">2</td><td class="num">89.0 (77)</td><td class="num">89.5 (78)</td><td class="num best">91.0 (80)</td><td class="num">85.2 (79)</td></tr>
+      <tr><td></td><td class="num">4</td><td class="num">94.8 (85)</td><td class="num">95.9 (84)</td><td class="num">93.6 (80)</td><td class="num best">96.3 (94)</td></tr>
+      <tr><td></td><td class="num">8</td><td class="num">97.7 (90)</td><td class="num best">98.7 (96)</td><td class="num">97.7 (90)</td><td class="num best">98.7 (97)</td></tr>
+      <tr><td>Texas, year</td><td class="num">32</td><td class="num">97.8 (49)</td><td class="num">96.6 (78)</td><td class="num best">99.0 (65)</td><td class="num">&ndash;</td></tr>
+      <tr class="sep"><td>Abilene, measured demand</td><td class="num">16</td><td class="num best">98.8 (67)</td><td class="num">97.7 (64)</td><td class="num">97.8 (70)</td><td class="num">&ndash;</td></tr>
+      <tr><td>Abilene, scaled demand</td><td class="num">16</td><td class="num best">97.8 (48)</td><td class="num">96.7 (61)</td><td class="num">97.1 (65)</td><td class="num">&ndash;</td></tr>
+      <tr><td>G&Eacute;ANT, measured demand</td><td class="num">16</td><td class="num">99.96 (95)</td><td class="num">99.97 (98)</td><td class="num best">99.98 (97)</td><td class="num">&ndash;</td></tr>
+      <tr><td>G&Eacute;ANT, scaled demand</td><td class="num">16</td><td class="num">99.2 (74)</td><td class="num best">99.6 (86)</td><td class="num">99.0 (73)</td><td class="num">&ndash;</td></tr>
+      <tr><td>BRAIN, measured demand</td><td class="num">16</td><td class="num">99.9 (94)</td><td class="num best">99.96 (96)</td><td class="num">99.7 (92)</td><td class="num">&ndash;</td></tr>
+      <tr><td>BRAIN, scaled demand</td><td class="num">16</td><td class="num">93.3 (16)</td><td class="num best">96.6 (40)</td><td class="num">93.9 (19)</td><td class="num">&ndash;</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption" style="margin-top:-6px">Within-\(\tau\) rate in percent, with the worst hour or snapshot in parentheses, without sentinel columns. Shading: best average. Eastern year: 800 held-out pilot buses; high-load hours: 200 random groups. Centers plus tail was tuned only on the Eastern year. &ndash;: not run.</p>
 </section>
 
 <section id="limits">
   <h2>Scope and Limitations</h2>
   <ul class="limits">
     <li><b>A fraction, not every query.</b> The lower bound covers at least a \(1-\alpha\) fraction of each batch, not every query, and the upper bound holds up to solver tolerance. Decisions on a single query, such as one bus, should confirm the value with an exact solve.</li>
-    <li><b>Transfer.</b> Columns transfer poorly across normalizations and across widely spread objectives, so the cost grows with the number of buses and of solves per bus: the total saving over a warm-started sweep is 6&times;, not the \(10^4\times\) of the scan alone.</li>
-    <li><b>Selection.</b> On SNDlib, label-free disagreement selection keeps choosing queries whose optimizer is already stored and does worse than random queries; the sentinels keep their coverage.</li>
+    <li><b>Transfer across buses.</b> Columns rarely transfer between normalizations, as the theory allows: among 39,800 ordered pairs of 200 Texas buses, the columns of one bus are within \(\tau\) for the other in some hour for only 4 pairs. So every bus needs its own solves, and the saving shrinks when there are few hours.</li>
+    <li><b>Single hours and buses.</b> The average hides hard cases: the worst hour of the Eastern year has 66% of buses within \(\tau\), and the worst traffic snapshot 40% of pairs.</li>
+    <li><b>Selection.</b> The rule and \(k\) need tuning on a few normalizations solved at every objective, a one-time cost not included in the totals above.</li>
     <li><b>Family.</b> Workloads in which the objective and the right-hand side vary together, or the constraint matrix changes beyond one column, share no cone and fall outside the method.</li>
     <li><b>Network model.</b> DC power flow with base-case line limits; bus demands are allocated from zonal data and made N-1 secure, a benchmark approximation.</li>
   </ul>
@@ -312,7 +353,7 @@ tr.ours td.best { background: var(--light); }
   <h2>Data</h2>
   <ul>
     <li><b>Eastern and Texas Interconnections</b> from the U.S. test system of Xu et al.<cite data-key="xu2021ustestdata"></cite> (Zenodo 4538590, version 0.4.2, CC BY 4.0), selected by interconnect.</li>
-    <li><b>SNDlib</b> networks<cite data-key="smith1994sndlib"></cite> from the CommaLAB multicommodity flow archive<cite data-key="commalab2026mmcf"></cite>.</li>
+    <li><b>Abilene, G&Eacute;ANT, and BRAIN</b> networks and measured demand matrices from SNDlib<cite data-key="smith1994sndlib"></cite>.</li>
   </ul>
 </section>
 
@@ -322,8 +363,6 @@ tr.ours td.best { background: var(--light); }
     <li data-key="gu2025flexible">N. Gu, G. Chen, and J. Qin. The Role of Flexible Connection in Accelerating Load Interconnection in Distribution Networks. <i>arXiv preprint arXiv:2510.11476</i>, 2025.</li>
     <li data-key="ren2026vrt">P. Ren, W. Sun, and F. Teng. Hosting Capacity Assessment of Data Centers with Voltage Ride-Through Capability in Power Systems. <i>arXiv preprint arXiv:2609.03030</i>, 2026.</li>
     <li data-key="smith1994sndlib">S. Orlowski, R. Wessäly, M. Pióro, and A. Tomaszewski. SNDlib 1.0&mdash;Survivable Network Design Library. <i>Networks</i>, 2010.</li>
-    <li data-key="commalab2026mmcf">CommaLAB. Multicommodity Maximum Flow Benchmark Data. <a href="https://commalab.di.unipi.it/datasets/mmcf/">https://commalab.di.unipi.it/datasets/mmcf/</a>, 2026.</li>
-    <li data-key="dantzig1960decomposition">G. B. Dantzig and P. Wolfe. Decomposition Principle for Linear Programs. <i>Operations Research</i>, 1960.</li>
     <li data-key="charnes1962fractional">A. Charnes and W. W. Cooper. Programming with Linear Fractional Functionals. <i>Naval Research Logistics Quarterly</i>, 1962.</li>
     <li data-key="seung1992qbc">H. S. Seung, M. Opper, and H. Sompolinsky. Query by Committee. <i>Proceedings of the Fifth Annual Workshop on Computational Learning Theory</i>, 1992.</li>
     <li data-key="wieczorek2023design">J. Wieczorek. Design-Based Conformal Prediction. <i>Survey Methodology</i>, 2023.</li>
@@ -331,18 +370,16 @@ tr.ours td.best { background: var(--light); }
     <li data-key="kelley1960cutting">J. E. Kelley, Jr. The Cutting-Plane Method for Solving Convex Programs. <i>Journal of the Society for Industrial and Applied Mathematics</i>, 1960.</li>
     <li data-key="hanneke2021stablecompression">S. Hanneke and A. Kontorovich. Stable Sample Compression Schemes: New Applications and an Optimal SVM Margin Bound. <i>ALT</i>, 2021.</li>
     <li data-key="xu2021ustestdata">Y. Xu et al. U.S. Test System with High Spatial and Temporal Resolution for Renewable Integration Studies (data, version 0.4.2). Zenodo, 2021. <a href="https://doi.org/10.5281/zenodo.4538590">[DOI]</a></li>
-    <li data-key="klamkin2025selfcertifying">M. Klamkin, M. Tanneau, and P. Van Hentenryck. Self-Certifying Primal-Dual Optimization Proxies for Large-Scale Batch Economic Dispatch. <i>arXiv preprint arXiv:2510.15850</i>, 2025.</li>
+    <li data-key="applegate2021pdlp">D. Applegate, M. D&iacute;az, O. Hinder, H. Lu, M. Lubin, B. O'Donoghue, and W. Schudy. Practical Large-Scale Linear Programming using Primal-Dual Hybrid Gradient. <i>NeurIPS</i>, 2021.</li>
+    <li data-key="uhlig2006traffic">S. Uhlig, B. Quoitin, J. Lepropre, and S. Balon. Providing Public Intradomain Traffic Matrices to the Research Community. <i>ACM SIGCOMM Computer Communication Review</i>, 2006.</li>
     <li data-key="sakaue2024projection">S. Sakaue and T. Oki. Generalization Bound and Learning Methods for Data-Driven Projections in Linear Programming. <i>NeurIPS</i>, 2024.</li>
-    <li data-key="iwata2025projections">T. Iwata and S. Sakaue. Learning to Generate Projections for Reducing Dimensionality of Heterogeneous Linear Programming Problems. <i>ICML</i>, 2025.</li>
-    <li data-key="ye2026geometry">Y. Ye and O. Bennouna. Solving Linear and Integer Programs Faster Using Data. <i>arXiv preprint arXiv:2605.25635</i>, 2026.</li>
-    <li data-key="fan2023basis">Z. Fan et al. Smart Initial Basis Selection for Linear Programs. <i>ICML</i>, 2023.</li>
   </ol>
 </section>
 
 <section id="bibtex">
   <h2>BibTeX</h2>
-<pre><code>@misc{mou2026answering,
-  title  = {Answering Millions of Large-Scale Linear Programs in One Pass with Value Bounds},
+<pre><code>@misc{mou2026half,
+  title  = {Half a Billion Linear Programs on a Laptop},
   author = {Mou, Minghao},
   year   = {2026}
 }</code></pre>

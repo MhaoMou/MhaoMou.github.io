@@ -1,5 +1,5 @@
 // "Calibrating the lower bound": sent_scores.bin holds, for 7 hours, the sorted scan errors s = U/V - 1 of all 70,046
-// queries of the full sweep (log-coded uint16). Drawing n = 140 sentinels uniformly, q-hat is the m = 133rd smallest
+// queries of the high-load sweep (log-coded uint16). Drawing n sentinels uniformly (140 or 400), q-hat is the m-th (133rd or 371st) smallest
 // sentinel error and L = U/(1 + q-hat); a query is covered when V >= L - tol V, i.e. s <= (1 + q-hat)(1 + tol) - 1.
 // Coverage is over the non-sentinel queries; certified when q-hat <= tau.
 (function () {
@@ -11,8 +11,10 @@
   const $ = id => document.getElementById(id);
   const mk = (p, tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text !== undefined) e.textContent = text; p.appendChild(e); return e; };
   const fmt = (x, d = 1) => x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
-  let M, S = [], N = 0, n = 140, m = 133, hk = 2, draw = null, reps = [], seed = 7;
+  let M, S = [], N = 0, n = 140, m = 133, hk = 5, draw = null, reps = [], seed = 7;
   const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+
+  const cur = () => M.by_n[n];                       // the sweep's own draw with the first n sentinels of each hour
 
   // sample n distinct ranks (Floyd), return sorted
   function sampleRanks() {
@@ -50,8 +52,8 @@
     // tau and target
     mk(svg, "line", { x1: x(M.tau), y1: P.t, x2: x(M.tau), y2: CH - P.b, stroke: C.V, "stroke-dasharray": "2 3" });
     mk(svg, "text", { x: x(M.tau) + 4, y: CH - P.b - 26, class: "tick" }, "\u03c4 = 0.1%");
-    mk(svg, "line", { x1: P.l, y1: y(M.summary.target), x2: CW - P.r, y2: y(M.summary.target), stroke: C.V, "stroke-dasharray": "2 3" });
-    mk(svg, "text", { x: CW - P.r - 2, y: y(M.summary.target) + 14, "text-anchor": "end", class: "tick" }, "target " + fmt(M.summary.target, 3));
+    mk(svg, "line", { x1: P.l, y1: y(cur().target), x2: CW - P.r, y2: y(cur().target), stroke: C.V, "stroke-dasharray": "2 3" });
+    mk(svg, "text", { x: CW - P.r - 2, y: y(cur().target) + 14, "text-anchor": "end", class: "tick" }, "target " + fmt(cur().target, 3));
     // population CDF (all queries)
     const g = mk(svg, "g", { "clip-path": "url(#sent-clip)" });
     let d = `M${x(10 ** X0)},${y(upper(s, 10 ** X0) / N)}`;
@@ -81,27 +83,27 @@
     const rx = c => RP.l + (RW - RP.l - RP.r) * (Math.min(Math.max(c, C0), C1) - C0) / (C1 - C0);
     mk(svg, "line", { x1: RP.l, y1: RH - RP.b, x2: RW - RP.r, y2: RH - RP.b, stroke: "#999" });
     for (let c = C0; c <= C1 + 1e-9; c += 0.02) { mk(svg, "line", { x1: rx(c), y1: RH - RP.b, x2: rx(c), y2: RH - RP.b + 4, stroke: "#999" }); mk(svg, "text", { x: rx(c), y: RH - RP.b + 17, "text-anchor": "middle", class: "tick" }, c.toFixed(2)); }
-    mk(svg, "text", { x: (RP.l + RW - RP.r) / 2, y: RH - 4, "text-anchor": "middle", class: "tick" }, "coverage of one draw of 140 sentinels");
-    mk(svg, "line", { x1: rx(M.summary.target), y1: RP.t, x2: rx(M.summary.target), y2: RH - RP.b, stroke: C.V, "stroke-dasharray": "2 3" });
+    mk(svg, "text", { x: (RP.l + RW - RP.r) / 2, y: RH - 4, "text-anchor": "middle", class: "tick" }, `coverage of one draw of ${n} sentinels`);
+    mk(svg, "line", { x1: rx(cur().target), y1: RP.t, x2: rx(cur().target), y2: RH - RP.b, stroke: C.V, "stroke-dasharray": "2 3" });
     if (!reps.length) return;
     const nb = 35, cnt = new Array(nb).fill(0);
     reps.forEach(r => cnt[Math.min(nb - 1, Math.max(0, Math.floor((r.cov - C0) / (C1 - C0) * nb)))]++);
     const mx = Math.max(...cnt), bw = (RW - RP.l - RP.r) / nb;
     cnt.forEach((c, k) => { if (!c) return; const h = (RH - RP.t - RP.b) * c / mx, lo = C0 + (C1 - C0) * k / nb;
-      mk(svg, "rect", { x: RP.l + k * bw + 0.5, y: RH - RP.b - h, width: bw - 1, height: h, fill: lo + 1e-9 >= M.summary.target ? C.light : C.redL, stroke: lo + 1e-9 >= M.summary.target ? C.dark : C.red, "stroke-width": 0.8 }); });
+      mk(svg, "rect", { x: RP.l + k * bw + 0.5, y: RH - RP.b - h, width: bw - 1, height: h, fill: lo + 1e-9 >= cur().target ? C.light : C.redL, stroke: lo + 1e-9 >= cur().target ? C.dark : C.red, "stroke-width": 0.8 }); });
   }
 
   function readout() {
-    const j = M.sent_hours[hk], paper = `Paper's draw at this hour: \u0071\u0302 = ${fmt(100 * M.q[j], 3)}%, coverage ${fmt(M.coverage[j], 3)}.`;
+    const j = M.sent_hours[hk], paper = `The sweep's own draw at this hour: \u0071\u0302 = ${fmt(100 * cur().q[j], 3)}%, coverage ${fmt(cur().coverage[j], 3)}.`;
     let html = "";
     if (draw) {
       const cert = draw.q <= M.tau;
       html += `\u0071\u0302 = ${fmt(100 * draw.q, 3)}% (the ${m}${m % 10 === 1 && m % 100 !== 11 ? "st" : m % 10 === 2 && m % 100 !== 12 ? "nd" : m % 10 === 3 && m % 100 !== 13 ? "rd" : "th"} smallest of ${n} sentinel errors): ${cert ? '<span class="good">certified at \u03c4</span>' : '<span class="bad">not certified at \u03c4</span>'}.<br>` +
         `Coverage: \\(V\\ge L\\) at <b>${fmt(100 * draw.cov, 1)}%</b> of the other ${(N - n).toLocaleString("en-US")} queries ` +
-        (draw.cov >= M.summary.target ? '<span class="good">(meets the target)</span>' : '<span class="bad">(below the target)</span>') + ".<br>";
+        (draw.cov >= cur().target ? '<span class="good">(meets the target)</span>' : '<span class="bad">(below the target)</span>') + ".<br>";
     }
     if (reps.length) {
-      const ok = reps.filter(r => r.cov >= M.summary.target).length, cert = reps.filter(r => r.q <= M.tau).length;
+      const ok = reps.filter(r => r.cov >= cur().target).length, cert = reps.filter(r => r.q <= M.tau).length;
       html += `${reps.length} draws: <b>${fmt(100 * ok / reps.length, 1)}%</b> meet the target (guarantee: at least 95%); ${fmt(100 * cert / reps.length, 0)}% certified.<br>`;
     }
     $("sent-readout").innerHTML = html + `<span class="muted">${paper}</span>`;
@@ -112,19 +114,24 @@
 
   async function init() {
     const [meta, buf] = await Promise.all([fetch("data/meta.json").then(r => r.json()), fetch("data/sent_scores.bin").then(r => r.arrayBuffer())]);
-    M = meta; N = M.n_bus; n = M.sent_n; m = M.sent_m;
+    M = meta; N = M.n_bus; m = cur().m;
     const codes = new Uint16Array(buf);
     S = M.sent_hours.map((_, k) => Float64Array.from(codes.subarray(k * N, (k + 1) * N), c => (c === 0 ? 0 : c === 65535 ? Infinity : 10 ** ((c - 1) / 65533 * 10 - 8))));
     const lab = j => {
       const tags = [];
-      if (M.q[j] === Math.max(...M.q)) tags.push("largest \u0071\u0302");
-      if (M.coverage[j] === Math.min(...M.coverage)) tags.push("lowest coverage");
+      if (cur().q[j] === Math.max(...cur().q)) tags.push("largest \u0071\u0302");
+      if (cur().coverage[j] === Math.min(...cur().coverage)) tags.push("lowest coverage");
       return `rank ${j + 1}` + (tags.length ? ` (${tags.join(", ")})` : "");
     };
-    const seg = $("sent-hours");
-    seg.innerHTML = M.sent_hours.map((j, k) => `<button type="button" data-k="${k}" class="${k === hk ? "on" : ""}">${lab(j)}</button>`).join("");
+    const seg = $("sent-hours"), names = $("sent-n");
+    const hourButtons = () => { seg.innerHTML = M.sent_hours.map((j, k) => `<button type="button" data-k="${k}" class="${k === hk ? "on" : ""}">${lab(j)}</button>`).join("");
     seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
       hk = +b.dataset.k; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); draw = one(); reps = []; update();
+    })); };
+    hourButtons();
+    names.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      n = +b.dataset.n; m = cur().m; names.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+      $("sent-draw").textContent = `Draw ${n} sentinels`; $("sent-leg-n").textContent = n; hourButtons(); draw = one(); reps = []; update();
     }));
     $("sent-draw").addEventListener("click", () => { draw = one(); update(); });
     $("sent-rep").addEventListener("click", () => { for (let i = 0; i < 200; i++) reps.push(one()); draw = reps[reps.length - 1]; update(); });
