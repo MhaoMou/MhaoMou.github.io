@@ -308,8 +308,8 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
   <p class="caption" style="margin-top:-6px">Per-input binding-frequency error (Bind.) and active-set MMD on held-out inputs, lower is better; number of constraints in parentheses. Mean over 5 seeds on the 118-bus network and 3 otherwise. Bold: best among methods that see only the loads and dispatches. The last row uses the true multipliers with the same gap and calibration. Fresh draws: a second sample of the data at the same inputs.</p>
   <p style="margin-top:22px">LiftFlow has the lowest error and MMD on every network and every seed among the methods that see only the loads and dispatches, and its per-input error is <span class="hl">within 0.02 of fresh draws</span>. Both parts help. Adding the lift and the gap to calibration lowers the per-input error by 7&ndash;16%, and adding calibration to them lowers it by 7&ndash;18%. Giving LiftFlow the hidden multipliers changes the error by at most 3%, so little is lost by estimating the lift.</p>
   <figure class="narrow">
-    <img src="figures/opf2_binding.svg" alt="Three panels: per-input binding-frequency error, per-input active-set MMD, and congested lines per dispatch relative to the data, for every method on the three networks.">
-    <p class="caption"><b>Methods that generate dispatches directly</b> (FM + project, DiffOPF) produce only about half of the data's congested lines. Active-set generators fall behind as the network grows and almost every held-out active set is new. The lifts produce about 90% of the congested lines. All methods in this figure use the exact projection, so "LiftFlow, EM lift" is the row <em>EM lift only</em> of the table.</p>
+    <img src="figures/opf2_binding.svg?v=20261230" alt="Three panels: per-input binding-frequency error, per-input active-set MMD, and congested lines per dispatch relative to the data, for every method on the three networks.">
+    <p class="caption"><b>Methods that generate dispatches directly</b> (FM + project, DiffOPF without guidance) produce only 37&ndash;55% of the data's congested lines. Active-set generators fall behind as the network grows and almost every held-out active set is new. The EM lift alone produces 84&ndash;93% of the congested lines, and LiftFlow 99%: calibration matches how often each constraint binds over the training inputs, so (c) mainly checks that this carries over to held-out inputs, while (a) and (b) compare the methods input by input. &dagger;Uses the true multipliers.</p>
   </figure>
   <figure class="race-demo grid-demo breakout" id="grid-demo">
     <div class="race-controls controls">
@@ -330,7 +330,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
         <svg id="grid-bars" viewBox="0 0 300 220" aria-label="Congestion frequency of each line: method bars and data ticks"></svg></div>
     </div>
     <div class="legend" style="text-align:center"><span class="it"><span class="rb-arrow" style="border-top:3px solid var(--ours)"></span>congested line (this draw)</span> <span class="it"><span class="rb-arrow" style="border-top:6px solid var(--oursL)"></span>how often it is congested</span> <span class="it"><span class="rb-goal" style="background:var(--fg)"></span>generator</span> <span class="it"><span class="ring" style="border-color:var(--edge);border-width:1.5px"></span>renewable site</span></div>
-    <p class="caption"><b>Which lines congest.</b> IEEE 118-bus network (bus layout drawn by a graph-drawing algorithm, not geography). For a held-out operating condition, the hidden costs and the fuel-price regime change from solve to solve, so the congested lines change too; each method sees only the loads and renewables and should reproduce this variety. Conditions 1&ndash;6 are the first held-out conditions by index; numbers are from seed 0 of the paper's runs (100 solves or samples per condition), and over all 200 conditions they match the paper's line binding errors for that seed. LiftFlow is shown with the EM lift only, without the gap and calibration.</p>
+    <p class="caption"><b>Which lines congest.</b> IEEE 118-bus network (bus layout drawn by a graph-drawing algorithm, not geography). For a held-out operating condition, the hidden costs and the fuel-price regime change from solve to solve, so the congested lines change too; each method sees only the loads and renewables and should reproduce this variety. Conditions 1&ndash;6 are the first held-out conditions by index; numbers are from seed 0 of the paper's runs (100 solves or samples per condition), and over all 200 conditions they match the paper's line binding errors for that seed.</p>
   </figure>
 
   <h3>Network routing with hidden costs</h3>
@@ -396,7 +396,7 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
         <svg id="hum-raster" viewBox="0 0 300 154" aria-label="Raster of limbs at their power cap over the episode, data and method"></svg>
         <p class="race-stat" id="hum-freq" style="min-height:0"></p></div>
     </div>
-    <p class="caption"><b>Which limbs hit their power cap.</b> Held-out Humanoid episodes (the three longest of the test split), replayed from the recorded states; drag a figure to turn the camera. The safety layer caps the power \(\sum_{i\in\text{limb}}|w_i a_i|\) of each of five limbs, so at every step some limbs sit exactly at their cap (pink) and the rest are free. At each recorded state, each method draws 8 actions from the state alone; the figure does not feed its actions back to the simulator. Draws come from a rerun of seed 0 with the paper's settings, whose pooled binding errors match the original run of that seed. LiftFlow is shown without the gap and calibration.</p>
+    <p class="caption"><b>Which limbs hit their power cap.</b> Held-out Humanoid episodes (the three longest of the test split), replayed from the recorded states; drag a figure to turn the camera. The safety layer caps the power \(\sum_{i\in\text{limb}}|w_i a_i|\) of each of five limbs, so at every step some limbs sit exactly at their cap (pink) and the rest are free. At each recorded state, each method draws 8 actions from the state alone; the figure does not feed its actions back to the simulator. Draws come from a rerun of seed 0 with the paper's settings, whose pooled binding errors match the original run of that seed. <em>EM lift only</em> is LiftFlow without the gap and calibration.</p>
   </figure>
 
   <h3>Robots behind a safety filter</h3>
@@ -530,10 +530,10 @@ button.plain:disabled { opacity: 0.45; cursor: default; }
 <script src="demo.js"></script>
 <script src="samplers.js"></script>
 <script src="lawcube.js"></script>
-<script src="grid.js"></script>
+<script src="grid.js?v=20261230"></script>
 <script src="robots.js"></script>
 <script src="robots_race.js"></script>
 <script src="temporal.js"></script>
-<script src="humanoid.js"></script>
+<script src="humanoid.js?v=20261230"></script>
 </body>
 </html>

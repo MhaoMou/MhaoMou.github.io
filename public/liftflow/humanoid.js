@@ -1,7 +1,7 @@
 // Humanoid behind per-limb power caps: replay of held-out test episodes of the public SAC policy (states from the data,
 // poses by MuJoCo forward kinematics). At every recorded state, the data action and 8 draws of each method are compared
 // by which limbs sit exactly at their power cap sum_{i in limb} |w_i a_i| = c. Exported by export_humanoid.py from a
-// rerun of seed 0 (run_swarm.py --dense-eps 3 --dense-draws 8). Bitmask bit k = limb k at its cap.
+// rerun of seed 0 (run_swarm.py, and run_swarm_cal.py for full LiftFlow, --dense-eps 3 --dense-draws 8). Bitmask bit k = limb k at its cap.
 (function () {
   "use strict";
   const root = document.getElementById("hum-demo");
@@ -17,8 +17,8 @@
     return e;
   };
   const METHODS = ["FM + project", "Face classifier", "Per-constraint classifier", "Censored mixture", "Flow on the mixture",
-    "LiftFlow, random lift", "LiftFlow, EM lift"];
-  const OURS = "LiftFlow, EM lift";
+    "LiftFlow, EM lift only", "LiftFlow"];
+  const OURS = "LiftFlow";
   const cache = {};
   let index = [], E = null, ep = 0, meth = OURS, k = 0, t = 0, playing = false, last = 0, acc = 0;
   let yaw = -0.9;
@@ -136,7 +136,7 @@
   async function load(i) {
     const f = index[i].file;
     if (!cache[f]) {
-      const D = await (await fetch("humanoid/" + f)).json();
+      const D = await (await fetch("humanoid/" + f + "?v=20261230")).json();
       D.T = D.frames.length;
       D.pelvis = D.geoms.findIndex(g => g.name === "butt");
       cache[f] = D;

@@ -75,7 +75,7 @@
     map($("grid-map-d"), G.data, pooled ? null : G.data.samples[inp][draw.d]);
     map($("grid-map-m"), M, pooled ? null : M.samples[inp][draw.m]);
     $("grid-title-m").textContent = M.label;
-    $("grid-title-m").parentElement.classList.toggle("ours", M.key === "LiftEM");
+    $("grid-title-m").parentElement.classList.toggle("ours", M.key === "LiftFlow");
     const fmt = s => (s && s.length ? s.map(lname).join(", ") : "none");
     $("grid-stat-d").innerHTML = pooled ? "all 200 conditions: line width = how often it is congested"
       : `this solve: congested <b>${fmt(G.data.samples[inp][draw.d])}</b>`;
@@ -101,7 +101,7 @@
   }
 
   async function init() {
-    G = await (await fetch("grid118.json")).json();
+    G = await (await fetch("grid118.json?v=20261230")).json();
     $("grid-inputs").innerHTML = G.inputs.map((k, i) => `<button type="button" data-in="${i}"${i === 0 ? ' class="on"' : ""}>condition ${i + 1}</button>`).join("") +
       `<button type="button" data-in="-1">all 200</button>`;
     $("grid-methods").innerHTML = G.methods.map((m, i) => `<button type="button" data-m="${i}"${i === mi ? ' class="on"' : ""}>${m.label}</button>`).join("");
