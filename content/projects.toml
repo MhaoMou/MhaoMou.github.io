@@ -27,7 +27,7 @@ image = "/liftflow/figures/thumb.png"
 link = "https://mhaomou.github.io/liftflow/"
 
 [[items]]
-title = "Half a Billion Linear Programs on a Laptop"
+title = "Half a Billion Large-Scale Linear Programs on a Laptop"
 subtitle = "Solve a small fraction of the workload exactly, bound the rest"
 content = "Bound the optimal value of every linear program in a large parametric family from a few stored solutions: 615 million hosting-capacity LPs of the U.S. Eastern Interconnection test system, 99.5% of the bounds within 0.1% of optimal, in 26 CPU-hours on a server or 3.2 hours on a laptop."
 tags = ["Optimization", "Linear programming", "Power systems", "Machine learning"]
