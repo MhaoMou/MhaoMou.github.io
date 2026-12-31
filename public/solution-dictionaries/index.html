@@ -24,6 +24,7 @@ th, td { padding: 6px 9px; }
 td.best { background: var(--light); }
 td.second { background: #e5eff8; }
 tr.ours td.best { background: var(--light); }
+tr.ours td.second { background: #dce9f5; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 10px; }
 .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px; text-align: center; }
 .stat .v { font-size: 30px; font-weight: 700; color: var(--dark); line-height: 1.1; }
@@ -108,26 +109,26 @@ tr.ours td.best { background: var(--light); }
 
 <section>
   <h2>Overview</h2>
-  <p>Planning studies often need the optimal value of <em>every</em> linear program (LP) in a large parametric family: how much new load each bus of a power grid can serve in each hour (<span class="hl">hosting capacity</span><cite data-key="gu2025flexible,ren2026vrt"></cite>), or how much more traffic a network can carry under many demand patterns<cite data-key="smith1994sndlib"></cite>. Solving one such LP is easy; solving all of them is not. The hosting capacities of the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> over a year are 615 million LPs with about \(2.2\times10^5\) dual variables each. Learning-to-optimize methods mostly speed up each <em>solve</em> and still call a solver for every LP.</p>
+  <p>Planning studies often need the optimal value of <em>every</em> linear program (LP) in a large parametric family: how much new load each bus (network node) of a power grid can serve in each hour (<span class="hl">hosting capacity</span><cite data-key="gu2025flexible,ren2026vrt"></cite>), or how much more traffic a network can carry under many demand patterns<cite data-key="smith1994sndlib"></cite>. Solving one such LP is easy; solving all of them is not. The hosting capacities of the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> over a year are 615 million LPs with about \(2.2\times10^5\) dual variables each. Learning-to-optimize methods mostly speed up each <em>solve</em> and still call a solver for every LP.</p>
   <p>We instead compress the <span class="hl">workload</span>, the set of LPs to solve. The LPs ask how far a right-hand side can move along a direction while the constraints stay feasible, a form that covers any LP family with finite optimal values in which only the right-hand side varies. Their duals share one polyhedral cone, so a few exact solves bound the values of all the others.</p>
   <div class="stats">
     <div class="stat"><div class="v">615M</div><div class="k">hosting-capacity LPs: 70,046 buses at all 8,784 hours of a year, 0.6% solved exactly</div></div>
-    <div class="stat"><div class="v">99.5%</div><div class="k">of upper bounds within \(\tau=0.1\%\) of the optimal value</div></div>
+    <div class="stat"><div class="v">99.5%</div><div class="k">of upper bounds within \(\tau=0.1\%\) of the optimal value, estimated on 1.2 million random LPs</div></div>
     <div class="stat"><div class="v">43&times;</div><div class="k">fewer CPU-hours than a projected exact sweep with the same solver (26 vs. 1,096)</div></div>
     <div class="stat"><div class="v">3.2&nbsp;h</div><div class="k">of wall time for the whole year on a laptop with 8 threads and 16&nbsp;GB of memory</div></div>
   </div>
   <div class="table-wrap"><table>
     <thead><tr><th>Cost of the 615M LPs</th><th class="num">Total</th></tr></thead>
     <tbody>
-      <tr><td>Cold exact solves, Gurobi</td><td class="num">2,566 CPU-years</td></tr>
+      <tr><td>Cold exact solves, Gurobi</td><td class="num">2,600 CPU-years</td></tr>
       <tr><td>Warm-started exact sweep, Gurobi</td><td class="num">242 CPU-years</td></tr>
       <tr><td>Exact sweep with line generation, Gurobi</td><td class="num">65 CPU-years</td></tr>
-      <tr><td>GPU first-order solver (PDLP<cite data-key="applegate2021pdlp"></cite>)</td><td class="num">1,678 GPU-years</td></tr>
+      <tr><td>GPU first-order solver (PDLP<cite data-key="applegate2021pdlp"></cite>)</td><td class="num">1,700 GPU-years</td></tr>
       <tr class="sep"><td>Exact sweep, our specialized solver</td><td class="num">1,096 CPU-hours</td></tr>
       <tr class="ours"><td><b>Ours</b>, same solver</td><td class="num best">26 CPU-hours (3.2 h on a laptop)</td></tr>
     </tbody>
   </table></div>
-  <p class="caption" style="margin-top:-6px">Top four rows: mean time per LP at high-load hours, times 615M. Exact sweep: projected from 256 buses solved at every hour during our run. Ours: measured on 32 server threads, and separately on the laptop; it is approximate, the exact solvers are not (PDLP: at its default tolerance).</p>
+  <p class="caption" style="margin-top:-6px">Top four rows: mean time per LP at high-load hours on a busy server, times 615M (PDLP: 10 LPs). Exact sweep: projected from 256 buses solved at every hour during our run. Ours: measured on 32 server threads, and separately on the laptop; it is approximate, the exact solvers are not (PDLP: at its default tolerance).</p>
 </section>
 
 <section>
@@ -236,44 +237,41 @@ tr.ours td.best { background: var(--light); }
   <h2>Results: a Year of the Eastern Interconnection</h2>
   <p>A query asks how many MW of new load a bus can take in an hour before a line or generator limit binds, on the U.S. Eastern Interconnection test system<cite data-key="xu2021ustestdata"></cite> (68,666 rated branches, 8,561 generators): <b>70,046</b> buses times the <b>8,784</b> hours of 2016. The sweep solves 51,826 buses at the same \(k=48\) hours (32 centers of demand and 16 low-load hours); the other 18,220 are dead ends of the network, whose values follow in closed form. It draws \(n=140\) sentinels per hour, and each sentinel's optimizer joins its bus's dictionary at all other hours. Our method and the exact sweep use the same C++ dual simplex, specialized to hosting capacity.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Method</th><th class="num">Within \(\tau\)</th><th class="num">CPU-h</th><th class="num">Cov.</th><th class="num">Short. (%)</th><th class="num">Cert.</th></tr></thead>
+    <thead><tr><th>Method</th><th class="num">CPU-h</th><th class="num">Within \(\tau\) (%)</th><th class="num">Coverage (%)</th><th class="num">Shortfall (%)</th><th class="num">Certified (%)</th></tr></thead>
     <tbody>
-      <tr><td>Gurobi, cold</td><td class="num">1</td><td class="num">\(2.2\times10^7\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr><td>Gurobi, warm sweep</td><td class="num">1</td><td class="num">\(2.1\times10^6\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr><td>Gurobi, line generation</td><td class="num">1</td><td class="num">\(5.7\times10^5\)</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr><td>PDLP, GPU (cuOpt)</td><td class="num">0.9</td><td class="num">\(1.5\times10^7\) GPU-h</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr>
-      <tr><td><b>Exact sweep</b>, our solver (main baseline)</td><td class="num">1</td><td class="num">1,096</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
-      <tr class="sep"><td>Per-bus line, same solves</td><td class="num">0.251</td><td class="num">25</td><td class="num">0.989</td><td class="num">4.5</td><td class="num">0.01</td></tr>
-      <tr><td>Per-bus kernel fit, same solves</td><td class="num">0.413</td><td class="num">25</td><td class="num">0.974</td><td class="num">1.3</td><td class="num">0.01</td></tr>
-      <tr><td>MLP, same solves</td><td class="num">0.393</td><td class="num">25</td><td class="num">0.974</td><td class="num">1.5</td><td class="num">0.01</td></tr>
-      <tr><td>Graph neural network, same solves</td><td class="num">0.442</td><td class="num">25</td><td class="num">0.976</td><td class="num">1.1</td><td class="num">0.01</td></tr>
-      <tr class="sep"><td>Learned projection<cite data-key="sakaue2024projection"></cite>, \(K=10\)</td><td class="num">0.804</td><td class="num">275</td><td class="num">0.960</td><td class="num">0.24</td><td class="num">0</td></tr>
-      <tr><td>Learned projection, \(K=47\)</td><td class="num">0.994</td><td class="num">958</td><td class="num">0.950</td><td class="num">0.022</td><td class="num">1.00</td></tr>
-      <tr class="sep ours"><td><b>Ours</b>, no sentinel columns</td><td class="num second">0.992</td><td class="num">25</td><td class="num">0.947</td><td class="num">0.023</td><td class="num">0.98</td></tr>
-      <tr class="ours"><td><b>Ours</b></td><td class="num best">0.995</td><td class="num">26</td><td class="num">0.948</td><td class="num second">0.019</td><td class="num best">0.99</td></tr>
-      <tr class="ours"><td><b>Ours</b>, normalized scores</td><td class="num best">0.995</td><td class="num">26</td><td class="num">0.947</td><td class="num best">0.013</td><td class="num">0.98</td></tr>
+      <tr><td>Gurobi, cold*</td><td class="num">\(2.2\times10^7\)</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">100</td></tr>
+      <tr><td>Gurobi, warm sweep*</td><td class="num">\(2.1\times10^6\)</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">100</td></tr>
+      <tr><td>Gurobi, line generation*</td><td class="num">\(5.7\times10^5\)</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">100</td></tr>
+      <tr><td>PDLP, GPU (cuOpt)*</td><td class="num">\(1.5\times10^7\)</td><td class="num">90</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">&ndash;</td></tr>
+      <tr><td><b>Exact sweep</b>, our solver (main baseline)</td><td class="num">1,096</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">100</td></tr>
+      <tr class="sep"><td>Per-bus kernel fit, same solves</td><td class="num">25</td><td class="num">41.3</td><td class="num">97.4</td><td class="num">1.3</td><td class="num">0.5</td></tr>
+      <tr><td>Graph neural network, same solves</td><td class="num">25</td><td class="num">44.2</td><td class="num">97.6</td><td class="num">1.1</td><td class="num">0.5</td></tr>
+      <tr class="sep"><td>Learned projection<cite data-key="sakaue2024projection"></cite>, \(K=47\)&dagger;</td><td class="num">958</td><td class="num">99.4</td><td class="num">95.0</td><td class="num">0.022</td><td class="num">100</td></tr>
+      <tr class="sep ours"><td><b>Ours</b>, no sentinel columns</td><td class="num">25</td><td class="num second">99.2</td><td class="num">94.7</td><td class="num second">0.023</td><td class="num second">98</td></tr>
+      <tr class="ours"><td><b>Ours</b></td><td class="num">26</td><td class="num best">99.5</td><td class="num">94.8</td><td class="num best">0.019</td><td class="num best">99</td></tr>
     </tbody>
   </table></div>
-  <p class="caption" style="margin-top:-6px">All 615,284,064 LPs. CPU-h includes every column and sentinel solve: measured for ours, charged alike to the value models, projected for the exact solvers, PDLP, and the projections. Within \(\tau\): upper bound (value models: prediction) within 0.1% of the value, on the 1.2 million random LPs solved as sentinels. Cov. and Short. (median \((V-L)/V\)): on 2,180 pilot buses with exact values at every hour. Cert.: fraction of hours certified at \(\tau\) (normalized scores: of queries). Sentinels: \(\beta=0.1\), \(\delta=0.05\), \(m=133\). PDLP: accuracy on 10 queries, not a bound. The projections were run on 100 random hours and 400 pilot buses, where ours gives 0.997, 0.949, 0.017, and 1.00, and are not shaded. Shading: best and second best among inexact methods.</p>
+  <p class="caption" style="margin-top:-6px">All 615,284,064 LPs. CPU-h includes every column and sentinel solve: measured for ours, charged alike to the value models (the network adds 1.2 GPU-hours), projected for the exact solvers, PDLP, and the projection. Within \(\tau\): upper bound (value models: prediction) within 0.1% of the value, on the 1.2 million random LPs solved as sentinels. Coverage of \(L\) and its shortfall (median \((V-L)/V\)): on 2,180 pilot buses with exact values at every hour. Certified: share of hours certified at \(\tau\). Sentinels: \(\beta=0.1\), \(\delta=0.05\), \(m=133\). *Mean time per LP at high-load hours on a busy server, times 615M; PDLP: GPU-hours, from 10 queries, returns no bound. &dagger;Run on 100 random hours and 400 pilot buses, where ours has 99.7, 94.9, 0.017, and 100; not shaded. Shading: best and second best among inexact methods.</p>
   <figure class="small">
-    <img src="figures/year.svg" alt="Left: within-tau rate against the number of solves per bus for random hours, farthest points, disagreement, and centers plus tail. Right: within-tau rate and coverage of the lower bound against total load, with the 27 hours below 90 percent marked at the lowest and highest loads.">
-    <p class="caption"><b>(a)</b> Within-\(\tau\) rate against the solves per bus \(k\) on 800 held-out pilot buses, without sentinel columns: random hours (circles), farthest points (triangles), disagreement (squares), and centers plus tail (star). <b>(b)</b> All 8,784 hours in 24 groups by total load: within-\(\tau\) rate (circles) and coverage of \(L\) (squares) on the pilot buses; small triangles: the 27 hours whose within-\(\tau\) rate is below 90%; dashed: coverage target.</p>
+    <img src="figures/year.svg" alt="Left: percentage of LPs within tau against the number of solves per bus for random hours, farthest points, disagreement, and centers plus tail. Right: percentage of LPs within tau and covered of the lower bound against total load, with the 27 hours below 90 percent marked at the lowest and highest loads.">
+    <p class="caption"><b>(a)</b> LPs within \(\tau\) against the solves per bus \(k\) on 800 held-out pilot buses, without sentinel columns: random hours (circles), farthest points (triangles), disagreement (squares), and centers plus tail (star). <b>(b)</b> All 8,784 hours in 24 groups by total load: within-\(\tau\) rate (circles) and coverage of \(L\) (squares) on the pilot buses; small triangles: the 27 hours whose within-\(\tau\) rate is below 90%; dashed: coverage target.</p>
   </figure>
   <div class="takeaways">
     <h3>Takeaways</h3>
     <ul>
-      <li><b>43&times; less work than solving everything.</b> The year takes 26 CPU-hours on a server, 55 minutes on 32 threads, against a projected 1,096 for the exact sweep with the same solver (95% interval of the ratio: 38&ndash;47&times;). This leaves out a one-time pilot of about 30 CPU-hours that chose the selection rule.</li>
+      <li><b>43&times; less work than solving everything.</b> The year takes 26 CPU-hours on a server, 55 minutes on 32 threads, against a projected 1,096 for the exact sweep with the same solver (95% interval of the ratio: 38&ndash;47&times;). It solves 0.6% of the LPs, but the saving is smaller than that suggests, mainly because the exact sweep moves between closer hours and its solves are about three times faster. A one-time pilot of about 30 CPU-hours that chose the selection rule is not counted.</li>
       <li><b>It fits on a laptop.</b> A full rerun on an Apple M1 Pro took 3 hours and 11 minutes with at most 6.9&nbsp;GB of memory, with the same accuracy.</li>
-      <li><b>Accurate almost everywhere.</b> The p95 and p99 errors are 0.026% and 0.069%. Accuracy drops at the ends of the load range: the worst hour, at low load, has 66% of buses within \(\tau\), and the largest error on the pilot buses is 30%.</li>
-      <li><b>Stored solves beat models fit to them.</b> Value models trained on the same exact solves are within \(\tau\) on 25&ndash;44% of queries; the same sentinels make them cover, with median shortfalls 60&ndash;239&times; larger.</li>
-      <li><b>Lower bounds hold per batch.</b> 99.0% of hours are certified at \(\tau\). On the pilot buses, coverage averages 0.948 and is at least 0.90 in 98.5% of hours.</li>
+      <li><b>Accurate over the whole year.</b> The p99 error is 0.069%. The sentinels also give a guarantee: with 95% confidence, at least <b>99.05%</b> of all 615M upper bounds are within \(\tau\).</li>
+      <li><b>Weakest at extreme loads.</b> The worst hour, at low load, has 66% of buses within \(\tau\). The largest error is 30% (41&nbsp;MW) on the pilot buses and 49% in the 100 highest-load hours, where every value is known.</li>
+      <li><b>Stored solves beat models fit to them.</b> Value models trained on the values of the same solves are within \(\tau\) on at most 44.2% of queries, and their lower bounds have a median shortfall at least 60 times larger. A stored optimizer gives the slope of \(V\) as well as its value; a training label gives only the value.</li>
+      <li><b>Lower bounds hold per batch.</b> 99.0% of hours are certified at \(\tau\). On the pilot buses, coverage averages 94.8% and is at least 90% in 98.5% of hours, above the 95% that the theorem promises.</li>
     </ul>
   </div>
 </section>
 
 <section>
   <h2>A Closer Look: the 100 Highest-Load Hours</h2>
-  <p>At the 100 hours of highest load, the exact value of all 7,004,600 LPs is known from an earlier sweep, so every bound can be checked. A separate sweep of these hours alone, with \(k=4\) disagreement-selected solves per bus and 400 sentinels per hour, is within \(\tau\) on <b>96.1%</b> of queries (94.1% in the worst hour) and certifies 99% of hours in 3.9 CPU-hours. With so few hours it saves only <b>5.9&times;</b> over the exact sweep. The two demos below use this sweep.</p>
+  <p>At the 100 hours of highest load, the exact value of all 7,004,600 LPs is known from an earlier sweep, so every bound can be checked. A separate sweep of these hours alone, with \(k=4\) disagreement-selected solves per bus and 400 sentinels per hour, is within \(\tau\) on <b>96.1%</b> of queries (94.1% in the worst hour) and certifies 99% of hours in 3.9 CPU-hours. With so few hours it must solve 3.5% of the LPs and saves only <b>5.9&times;</b> over the exact sweep. The two demos below use this sweep.</p>
 
   <figure class="anim breakout" id="map-demo">
     <div class="demo">
@@ -314,7 +312,7 @@ tr.ours td.best { background: var(--light); }
 <section>
   <h2>Other Workloads</h2>
   <div class="two">
-    <div><h3>Texas, a year</h3><p>On the 2,000-bus Texas grid<cite data-key="xu2021ustestdata"></cite> (17.6 million LPs), \(k=32\) farthest-point hours per bus put 96.6% of queries within \(\tau\) (78% in the worst hour) at 42&times; fewer CPU-seconds than the exact sweep, 24 against 1,000, with 140 sentinels per week included.</p></div>
+    <div><h3>Texas, a year</h3><p>On the 2,000-bus Texas grid<cite data-key="xu2021ustestdata"></cite> (17.6 million LPs), \(k=32\) farthest-point hours per bus put 96.6% of queries within \(\tau\) (78% in the worst hour) at 42&times; fewer CPU-seconds than the exact sweep, 24 against 1,000, with 140 sentinels per week included. The number of solves grows slowly with the number of hours: on 200 buses, putting 95% of the unsolved queries within \(\tau\) takes about 15 solves per bus for 100 random hours of the year and 26 for all 8,784.</p></div>
     <div><h3>Communication networks</h3><p>How much more can one node send to another while all measured demands are still routed? On all pairs and 9,000 to 48,000 snapshots of Abilene, G&Eacute;ANT<cite data-key="uhlig2006traffic"></cite>, and BRAIN, \(k=16\) solves per pair put 96.6&ndash;99.98% of queries within \(\tau\) at 32&ndash;58&times; fewer CPU-seconds. These LPs are small, so this shows that the method carries over, not that it saves much computing.</p></div>
   </div>
   <h3>No selection rule wins everywhere</h3>
@@ -334,7 +332,7 @@ tr.ours td.best { background: var(--light); }
       <tr><td>BRAIN, scaled demand</td><td class="num">16</td><td class="num">93.3 (16)</td><td class="num best">96.6 (40)</td><td class="num">93.9 (19)</td><td class="num">&ndash;</td></tr>
     </tbody>
   </table></div>
-  <p class="caption" style="margin-top:-6px">Within-\(\tau\) rate in percent, with the worst hour or snapshot in parentheses, without sentinel columns. Shading: best average. Eastern year: 800 held-out pilot buses; high-load hours: 200 random groups. Centers plus tail was tuned only on the Eastern year. &ndash;: not run.</p>
+  <p class="caption" style="margin-top:-6px">Queries within \(\tau\) in percent, with the worst hour or snapshot in parentheses, without sentinel columns. Shading: best average. Eastern year: 800 held-out pilot buses; high-load hours: 200 random groups. Centers plus tail was tuned only on the Eastern year. &ndash;: not run.</p>
 </section>
 
 <section id="limits">
@@ -345,7 +343,7 @@ tr.ours td.best { background: var(--light); }
     <li><b>Single hours and buses.</b> The average hides hard cases: the worst hour of the Eastern year has 66% of buses within \(\tau\), and the worst traffic snapshot 40% of pairs.</li>
     <li><b>Selection.</b> The rule and \(k\) need tuning on a few normalizations solved at every objective, a one-time cost not included in the totals above.</li>
     <li><b>Family.</b> Workloads in which the objective and the right-hand side vary together, or the constraint matrix changes beyond one column, share no cone and fall outside the method.</li>
-    <li><b>Network model.</b> DC power flow with base-case line limits; bus demands are allocated from zonal data and made N-1 secure, a benchmark approximation.</li>
+    <li><b>Network model.</b> DC power flow with base-case line limits; bus demands are allocated from zonal data and made N-1 secure, a benchmark approximation. The hosting capacities are values of this model, not siting estimates.</li>
   </ul>
 </section>
 
